@@ -8,14 +8,24 @@
 
 package org.telegram.messenger;
 
+import android.content.Intent;
+
 import androidx.annotation.NonNull;
 
+import com.google.firebase.FirebaseApp;
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 
 import java.util.Map;
 
 public class GcmPushListenerService extends FirebaseMessagingService {
+
+    @Override
+    public void handleIntent(@NonNull Intent intent) {
+        if (FirebaseApp.initializeApp(this) != null) {
+            super.handleIntent(intent);
+        }
+    }
 
     @Override
     public void onMessageReceived(RemoteMessage message) {
