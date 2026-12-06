@@ -82,54 +82,40 @@ public class BaseFragmentSimpleGlass {
         factoryColor = new BlurredBackgroundDrawableViewFactory(glassBackgroundSourceColor);
         // factoryColor.setGlassEngine(glassEngine);
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            glassCaptureSourceCanvas = new GlassCaptureSourceCanvas();
+        glassCaptureSourceCanvas = new GlassCaptureSourceCanvas();
 
-            final GlassSourceRenderNode glassBackgroundSourceRenderNode =
-                    new GlassSourceRenderNode(glassBackgroundSourceColor);
-            glassBackgroundSourceRenderNode.setUnderSource(glassBackgroundSourceColor);
+        final GlassSourceRenderNode glassBackgroundSourceRenderNode =
+                new GlassSourceRenderNode(glassBackgroundSourceColor);
+        glassBackgroundSourceRenderNode.setUnderSource(glassBackgroundSourceColor);
 
-            glassBackgroundSourceRenderNode.setGlassCaptureSourceCanvas(glassCaptureSourceCanvas, GlassCaptureSourceCanvas.SourceIndex.GLASS);
-            glassSource = glassBackgroundSourceRenderNode;
+        glassBackgroundSourceRenderNode.setGlassCaptureSourceCanvas(glassCaptureSourceCanvas, GlassCaptureSourceCanvas.SourceIndex.GLASS);
+        glassSource = glassBackgroundSourceRenderNode;
 
-            final GlassSourceRenderNode frostedSourceRenderNode = new GlassSourceRenderNode(glassBackgroundSourceColor);
-            frostedGlassSource = frostedSourceRenderNode;
-            frostedSourceRenderNode.setUnderSource(glassBackgroundSourceColor);
-            frostedSourceRenderNode.setGlassCaptureSourceCanvas(glassCaptureSourceCanvas, GlassCaptureSourceCanvas.SourceIndex.FROSTED_GLASS);
+        final GlassSourceRenderNode frostedSourceRenderNode = new GlassSourceRenderNode(glassBackgroundSourceColor);
+        frostedGlassSource = frostedSourceRenderNode;
+        frostedSourceRenderNode.setUnderSource(glassBackgroundSourceColor);
+        frostedSourceRenderNode.setGlassCaptureSourceCanvas(glassCaptureSourceCanvas, GlassCaptureSourceCanvas.SourceIndex.FROSTED_GLASS);
 
-            factory = new BlurredBackgroundDrawableViewFactory(glassBackgroundSourceRenderNode, frostedSourceRenderNode, glassBackgroundSourceColor);
-            factory.setGlassEngine(glassEngine);
-            factory.setFrostedGlassEffectAllowed(true);
+        factory = new BlurredBackgroundDrawableViewFactory(glassBackgroundSourceRenderNode, frostedSourceRenderNode, glassBackgroundSourceColor);
+        factory.setGlassEngine(glassEngine);
+        factory.setFrostedGlassEffectAllowed(true);
 
-            menuGlassSource = new GlassSourceCrossfade(glassBackgroundSourceRenderNode, frostedSourceRenderNode);
-            frostedFactory = new BlurredBackgroundDrawableViewFactory(frostedSourceRenderNode, frostedSourceRenderNode, glassBackgroundSourceColor);
-            frostedFactory.setGlassEngine(glassEngine);
-            frostedFactory.setFrostedGlassEffectAllowed(true);
-            menuFactory = new BlurredBackgroundDrawableViewFactory(menuGlassSource, frostedSourceRenderNode, glassBackgroundSourceColor);
-            menuFactory.setGlassEngine(glassEngine);
-            menuFactory.setFrostedGlassEffectAllowed(true);
+        menuGlassSource = new GlassSourceCrossfade(glassBackgroundSourceRenderNode, frostedSourceRenderNode);
+        frostedFactory = new BlurredBackgroundDrawableViewFactory(frostedSourceRenderNode, frostedSourceRenderNode, glassBackgroundSourceColor);
+        frostedFactory.setGlassEngine(glassEngine);
+        frostedFactory.setFrostedGlassEffectAllowed(true);
+        menuFactory = new BlurredBackgroundDrawableViewFactory(menuGlassSource, frostedSourceRenderNode, glassBackgroundSourceColor);
+        menuFactory.setGlassEngine(glassEngine);
+        menuFactory.setFrostedGlassEffectAllowed(true);
 
-            glassSourceForFadeDrawable = glassCaptureSourceCanvas.getSource(GlassCaptureSourceCanvas.SourceIndex.BLURRED);
-            glassSourceForHeaderFade = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                    ? glassCaptureSourceCanvas.getSource(GlassCaptureSourceCanvas.SourceIndex.SHARP)
-                    : glassSourceForFadeDrawable;
-        } else {
-            glassSourceForFadeDrawable = GlassSourceEmpty.INSTANCE;
-            glassSourceForHeaderFade = GlassSourceEmpty.INSTANCE;
-            glassCaptureSourceCanvas = null;
-            glassSource = null;
-            frostedGlassSource = null;
-            factory = new BlurredBackgroundDrawableViewFactory(glassBackgroundSourceColor);
-            factory.setGlassEngine(glassEngine);
-            factory.setFrostedGlassEffectAllowed(true);
-            menuGlassSource = null;
-            menuFactory = factory;
-            frostedFactory = factory;
-        }
+        glassSourceForFadeDrawable = glassCaptureSourceCanvas.getSource(GlassCaptureSourceCanvas.SourceIndex.BLURRED);
+        glassSourceForHeaderFade = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                ? glassCaptureSourceCanvas.getSource(GlassCaptureSourceCanvas.SourceIndex.SHARP)
+                : glassSourceForFadeDrawable;
     }
 
 
-    /** The capture under the glass of this screen; null without one (before Android 12). Records nothing with the blur off, unless {@link #setCaptureIgnoresBlurSetting}. */
+    /** The capture under the glass of this screen; records nothing with the blur off, unless {@link #setCaptureIgnoresBlurSetting}. */
     @Nullable
     public GlassCaptureSourceCanvas getCaptureSourceCanvas() {
         return glassCaptureSourceCanvas;
@@ -247,7 +233,7 @@ public class BaseFragmentSimpleGlass {
 
         setupHeader(contentView, actionBar, resourceProvider);
 
-        if (BuildVars.DEBUG_PRIVATE_VERSION && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (BuildVars.DEBUG_PRIVATE_VERSION) {
              if (glassCaptureSourceCanvas != null) {
              //     contentView.addView(glassCaptureSourceCanvas.createDebugView(contentView.getContext()));
              }
@@ -313,7 +299,7 @@ public class BaseFragmentSimpleGlass {
     }
 
     private void invalidate(int flags) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || glassCaptureSourceCanvas == null || !captureIgnoresBlurSetting && !GlassEngine.getCurrentGlassSettings().isBlurEnabled) {
+        if (!captureIgnoresBlurSetting && !GlassEngine.getCurrentGlassSettings().isBlurEnabled) {
             return;
         }
 

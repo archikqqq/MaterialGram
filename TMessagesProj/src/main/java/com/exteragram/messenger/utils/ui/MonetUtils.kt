@@ -22,7 +22,6 @@ import android.graphics.Color
 import android.os.Build
 import android.os.PatternMatcher
 import androidx.annotation.ColorInt
-import androidx.annotation.RequiresApi
 import androidx.core.graphics.ColorUtils
 import com.google.android.material.color.MaterialColors
 import org.telegram.messenger.ApplicationLoader
@@ -67,9 +66,7 @@ object MonetUtils {
         COLOR_MAP["mGreen500"] = R.color.mGreen500
         COLOR_MAP["mGreen800"] = R.color.mGreen800
 
-        if (isSupported()) {
-            initSystemColors()
-        }
+        initSystemColors()
     }
 
     @JvmStatic
@@ -143,12 +140,12 @@ object MonetUtils {
     }
 
     @JvmStatic
-    fun isSupported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    fun isSupported(): Boolean = true
 
     @JvmStatic
     @ColorInt
     fun getSystemAccentColor(index: Int, isDark: Boolean): Int {
-        if (!isSupported() || index !in ACCENT_PREFIXES.indices) {
+        if (index !in ACCENT_PREFIXES.indices) {
             return 0
         }
         val tone = if (isDark) 200 else 600
@@ -190,9 +187,6 @@ object MonetUtils {
     @JvmStatic
     @ColorInt
     fun getHarmonizeContextColor(): Int {
-        if (!isSupported()) {
-            return 0
-        }
         var color = harmonizeContextColor
         if (color == 0) {
             color = ApplicationLoader.applicationContext.getColor(android.R.color.system_accent1_600)
@@ -248,7 +242,6 @@ object MonetUtils {
         }
     }
 
-    @RequiresApi(Build.VERSION_CODES.S)
     private fun initSystemColors() {
         COLOR_MAP["a1_10"] = android.R.color.system_accent1_10
         COLOR_MAP["a1_50"] = android.R.color.system_accent1_50

@@ -46,36 +46,16 @@ configurations.implementation {
     exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
 }
 
+def materialGramPackage = 'com.materialgram.app'
+def materialGramVersion = '1.0.1'
 def firebaseConfig = file('google-services.json')
 if (firebaseConfig.isFile() && new groovy.json.JsonSlurper().parse(firebaseConfig).client.any {
-    it.client_info.android_client_info.package_name == APP_PACKAGE
+    it.client_info.android_client_info.package_name == materialGramPackage
 }) {
     apply plugin: 'com.google.gms.google-services'
     apply plugin: 'com.google.firebase.crashlytics'
 }
 apply plugin: 'androidx.baselineprofile'
-
-def isPmBuild = "false"
-def abiConfig = [
-        armv7: ['armeabi-v7a', 1, 'armeabi-v7a'],
-        x86  : ['x86', 2, 'x86'],
-        arm64: ['arm64-v8a', 5, 'arm64-v8a'],
-        x64  : ['x86_64', 6, 'x86_64']
-]
-def requestedTasks = gradle.startParameter.taskNames.collect { it.toLowerCase() }
-def requestedMinApiFlavors = abiConfig.keySet().findAll { flavorName ->
-    requestedTasks.any { it.contains(flavorName.toLowerCase()) }
-} as Set
-def defaultAbiFlavors = ['arm64', 'x64'] as Set
-def enabledAbiConfig = requestedMinApiFlavors ?
-        abiConfig.findAll { name, _ -> requestedMinApiFlavors.contains(name) } :
-        abiConfig.findAll { name, _ -> defaultAbiFlavors.contains(name) }
-def flavorAbiSets = enabledAbiConfig.collectEntries { name, config ->
-    [(name): [config[2]] as Set]
-} + [
-        afat: ['armeabi-v7a', 'arm64-v8a'] as Set,
-        beta: ['armeabi-v7a', 'arm64-v8a'] as Set
-]
 
 apply from: "$projectDir/gradle/extera-locales.gradle"
 apply from: "$projectDir/gradle/extera-appicons.gradle"
@@ -99,11 +79,15 @@ android {
     }
 
     defaultConfig {
-        applicationId = APP_PACKAGE
+        applicationId = materialGramPackage
         versionCode = Integer.parseInt(APP_VERSION_CODE)
-        minSdkVersion 24
+        minSdkVersion 31
         targetSdkVersion 36
-        versionName = APP_VERSION_NAME
+        versionName = materialGramVersion
+
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
 
         ksp {
             arg("room.schemaLocation", "$projectDir/schemas")
@@ -123,7 +107,7 @@ android {
         externalNativeBuild {
             cmake {
                 version = '4.0.0+'
-                arguments '-DANDROID_PLATFORM=android-23' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+                arguments '-DANDROID_PLATFORM=android-23'
             }
         }
     }
@@ -136,8 +120,10 @@ android {
     externalNativeBuild.cmake.path 'jni/CMakeLists.txt'
 
     sourceSets {
+        release.manifest.srcFile 'config/release/AndroidManifest.xml'
+        debug.manifest.srcFile 'config/debug/AndroidManifest.xml'
         main {
-            jniLibs.srcDirs = ['jni', 'jniLibs']
+            jniLibs.srcDirs = ['jniLibs']
             res.srcDirs = ['src/main/res', 'src/main/res-appicons', 'src/main/res-solar', 'src/main/res-remix', 'src/main/res-tabs']
         }
     }
@@ -173,7 +159,8 @@ android {
             excludes += ['META-INF/DEPENDENCIES']
         }
         jniLibs {
-            useLegacyPackaging true
+            // AGP aligns uncompressed native libraries to 16 KB before signing the APK.
+            useLegacyPackaging = false
             pickFirsts += ['**/libc++_shared.so', '**/libshadowhook.so']
         }
     }
@@ -187,9 +174,9 @@ android {
             shrinkResources false
             multiDexEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            buildConfigField "String", "BUILD_VERSION_STRING", "\"$APP_VERSION_NAME\""
+            buildConfigField "String", "BUILD_VERSION_STRING", "\"$materialGramVersion\""
             buildConfigField "boolean", "DEBUG_VERSION", "true"
-            buildConfigField "boolean", "IS_PM_BUILD", isPmBuild
+            buildConfigField "boolean", "IS_PM_BUILD", "false"
             matchingFallbacks = ['release']
         }
 
@@ -201,9 +188,9 @@ android {
             multiDexEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             ndk.debugSymbolLevel = 'FULL'
-            buildConfigField "String", "BUILD_VERSION_STRING", "\"$APP_VERSION_NAME\""
+            buildConfigField "String", "BUILD_VERSION_STRING", "\"$materialGramVersion\""
             buildConfigField "boolean", "DEBUG_VERSION", "false"
-            buildConfigField "boolean", "IS_PM_BUILD", isPmBuild
+            buildConfigField "boolean", "IS_PM_BUILD", "false"
         }
     }
 
@@ -233,31 +220,8 @@ android {
             }
         }
 
-        enabledAbiConfig.each { name, config ->
-            register(name) {
-                dimension "minApi"
-                //noinspection ChromeOsAbiSupport
-                ndk.abiFilters config[0]
-                ext.abiVersionCode = config[1]
-                ext.abiName = config[2]
-            }
-        }
-
-        afat {
+        arm64 {
             dimension "minApi"
-            ndk.abiFilters "armeabi-v7a", "arm64-v8a"
-            sourceSets.release.manifest.srcFile 'config/release/AndroidManifest.xml'
-            ext.abiVersionCode = 9
-            ext.abiName = 'universal'
-        }
-
-        beta {
-            dimension "minApi"
-            //noinspection ChromeOsAbiSupport
-            ndk.abiFilters "armeabi-v7a", "arm64-v8a"
-            sourceSets.debug.manifest.srcFile 'config/debug/AndroidManifest.xml'
-            ext.abiVersionCode = 9
-            ext.abiName = 'universal'
         }
     }
 
@@ -272,41 +236,52 @@ android {
 }
 
 androidComponents {
-    beforeVariants(selector().all()) { variant ->
-        def names = variant.productFlavors.collect { it.second }
-        if (names.contains("full") && (names.contains("x86") || names.contains("x64"))) {
-            variant.enable = false
-            return
-        }
-
-        def isBeta = names.contains("beta")
-        def buildTypeName = variant.buildType
-        def shouldEnable = (isBeta && (buildTypeName == "debug" || buildTypeName == "benchmarkDebug" || buildTypeName == "nonMinifiedRelease")) ||
-                (!isBeta && (buildTypeName == "debug" || buildTypeName == "release" || buildTypeName == "benchmarkRelease" || buildTypeName == "nonMinifiedRelease"))
-        variant.enable = shouldEnable
-    }
-
     onVariants(selector().all()) { variant ->
-        def appTypeFlavorName = variant.productFlavors.find { it.first == "appType" }?.second
-        def apiFlavorName = variant.productFlavors.find { it.first == "minApi" }?.second
-        if (appTypeFlavorName == null || apiFlavorName == null) {
-            return
-        }
-
-        def buildTypePrefix = apiFlavorName == "beta" ? "beta-" : ""
+        def appType = variant.productFlavors.find { it.first == "appType" }.second
+        def buildTypePrefix = variant.buildType == "debug" ? "debug-" : ""
         def formattedDate = new Date().format('yyyyMMdd')
-        def abi = abiConfig.containsKey(apiFlavorName) ? abiConfig[apiFlavorName][2] : 'universal'
-        def abiVersionCode = abiConfig.containsKey(apiFlavorName) ? abiConfig[apiFlavorName][1] : 9
         def baseVersionCode = android.defaultConfig.versionCode
 
         variant.outputs.each { output ->
-            output.outputFileName.set("MaterialGram-${appTypeFlavorName}-${buildTypePrefix}${abi}-${formattedDate}.apk")
-            output.versionCode.set(baseVersionCode * (isPmBuild == "true" ? 100 : 10) + abiVersionCode)
+            output.outputFileName.set("MaterialGram-${appType}-${buildTypePrefix}arm64-v8a-${formattedDate}.apk")
+            output.versionCode.set(baseVersionCode * 10 + 5)
         }
     }
 }
 
+// Keep the root build tasks working after removing the multi-ABI variants.
+['Lite', 'Full'].each { appType ->
+    tasks.register("assemble${appType}AfatRelease") {
+        dependsOn("assemble${appType}Arm64Release")
+    }
+    tasks.register("assemble${appType}BetaDebug") {
+        dependsOn("assemble${appType}Arm64Debug")
+    }
+}
+
 apply from: "$projectDir/gradle/extera-python.gradle"
+
+android.productFlavors.full.python {
+    pip {
+        // The build-2 wheels have 4 KB ELF segments. Build 1 has the same versions and supports 16 KB.
+        install('https://chaquo.com/pypi-13.1/chaquopy-freetype/chaquopy_freetype-2.9.1-1-py3-none-android_21_arm64_v8a.whl#sha256=c2261797b0162e4015f1f26d6a667df890c07e86ea0ddfc93c852cc0d54dda2f')
+        install('https://chaquo.com/pypi-13.1/chaquopy-libxml2/chaquopy_libxml2-2.9.8-1-py3-none-android_21_arm64_v8a.whl#sha256=4e64da2996396bb3a41b65e1bfc02cda1e49c70c9ad9325eb6b6a20f6d4aaa97')
+        install('https://chaquo.com/pypi-13.1/chaquopy-libxslt/chaquopy_libxslt-1.1.32-1-py3-none-android_21_arm64_v8a.whl#sha256=12b6def3369b3092e5e68c0a87d7406aefde332638703222ad28147fff41a25e')
+    }
+}
+
+gradle.taskGraph.whenReady { graph ->
+    graph.allTasks.findAll { task ->
+        task.project == project && task.name.startsWith('installFullArm64') && task.name.endsWith('PythonRequirements')
+    }.each { task ->
+        task.doLast {
+            // debugpy's desktop attach helper is an x86-64 Linux binary.
+            def desktopAttach = new File(task.outputDir.get().asFile,
+                    'common/debugpy/_vendored/pydevd/pydevd_attach_to_process/attach_linux_amd64.so')
+            java.nio.file.Files.deleteIfExists(desktopAttach.toPath())
+        }
+    }
+}
 
 repositories {
     maven {
@@ -429,17 +404,4 @@ dependencies {
 
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.5'
     baselineProfile(project(":baselineprofile"))
-}
-
-androidComponents {
-    onVariants(selector().all()) { variant ->
-        def minApiFlavor = variant.productFlavors.find { it.first == "minApi" }?.second
-        def allowedAbis = flavorAbiSets[minApiFlavor]
-
-        if (allowedAbis != null) {
-            ['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'].findAll { !allowedAbis.contains(it) }.each { abi ->
-                variant.packaging.jniLibs.excludes.add("**/${abi}/**")
-            }
-        }
-    }
 }

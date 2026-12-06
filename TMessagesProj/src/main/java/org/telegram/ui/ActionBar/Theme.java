@@ -6662,7 +6662,7 @@ public class Theme {
     }
 
     public static void refreshMonetColors() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || themes == null) {
+        if (themes == null) {
             return;
         }
         boolean reloadPatterns = false;
@@ -7846,12 +7846,12 @@ public class Theme {
                                     } catch (Exception ignore) {
                                         value = Utilities.parseInt(param);
                                     }
-                                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (param.startsWith("a") || param.startsWith("n") || param.startsWith("m"))) {
+                                } else if (param.startsWith("a") || param.startsWith("n") || param.startsWith("m")) {
                                     value = MonetUtils.getColor(param.trim());
                                 } else {
                                     value = Utilities.parseInt(param);
                                 }
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && harmonize) {
+                                if (harmonize) {
                                     value = MonetUtils.harmonize(value);
                                 }
                                 int keyFromString = ThemeColors.stringKeyToInt(key);

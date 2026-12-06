@@ -20,7 +20,6 @@ import android.content.pm.PackageManager;
 import android.graphics.Canvas;
 import android.graphics.Path;
 import android.graphics.drawable.Drawable;
-import android.os.Build;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.widget.ImageView;
@@ -63,7 +62,7 @@ public class HeaderSettingsCell extends LinearLayout implements CustomPreference
         Theme.ThemeInfo theme = Theme.getActiveTheme();
         int color = Theme.getColor(Theme.key_windowBackgroundWhiteBlueText);
 
-        if (theme.isMonet() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (theme.isMonet()) {
             color = MonetUtils.getColor(theme.isDark() ? "a2_800" : "a1_100");
             logo.setTint(MonetUtils.getColor(theme.isDark() ? "a1_200" : "a1_700"));
         }

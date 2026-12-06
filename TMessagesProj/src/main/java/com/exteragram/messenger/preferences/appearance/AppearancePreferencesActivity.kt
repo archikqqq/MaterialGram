@@ -242,9 +242,9 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader(getString(R.string.BlurOptions)))
-        items.addIf(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S, uCheck(AppearanceItem.FROSTED_GLASS, getString(R.string.MaterialGramFrostedGlass), FrostedGlass.isEnabled(), getString(R.string.MaterialGramFrostedGlassInfo), linkAlias = "frostedGlass"))
+        items.add(uCheck(AppearanceItem.FROSTED_GLASS, getString(R.string.MaterialGramFrostedGlass), FrostedGlass.isEnabled(), getString(R.string.MaterialGramFrostedGlassInfo), linkAlias = "frostedGlass"))
         items.add(uCheck(AppearanceItem.GLASS_MESSAGE_MENU, getString(R.string.GlassMessageMenu), glassMessageMenu, getString(R.string.GlassMessageMenuInfo), linkAlias = "glassMessageMenu"))
-        items.addIf(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S, uButton(AppearanceItem.HEADER_BLUR_STYLE, getString(R.string.HeaderBlurStyle), value = getHeaderBlurStyleName(currentHeaderBlurStyle()), linkAlias = "headerBlurStyle"))
+        items.add(uButton(AppearanceItem.HEADER_BLUR_STYLE, getString(R.string.HeaderBlurStyle), value = getHeaderBlurStyleName(currentHeaderBlurStyle()), linkAlias = "headerBlurStyle"))
         items.add(UItem.asShadow())
     }
 

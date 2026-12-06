@@ -54,12 +54,9 @@ public final class FrostedGlass {
         }
         initialized = true;
         enabled = MessagesController.getGlobalMainSettings().getBoolean(PREFERENCE, false);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            registerSystemListeners(context);
-        }
+        registerSystemListeners(context);
     }
 
-    @RequiresApi(31)
     private static void registerSystemListeners(Context context) {
         PowerManager power = context.getSystemService(PowerManager.class);
         WindowManager windows = context.getSystemService(WindowManager.class);
@@ -107,7 +104,6 @@ public final class FrostedGlass {
         return dark ? ColorUtils.compositeColors(0x1A000000, tint) : tint;
     }
 
-    @RequiresApi(31)
     public static RenderEffect createEffect(float radiusX, float radiusY, boolean oled) {
         RenderEffect blur = RenderEffect.createBlurEffect(radiusX, radiusY, Shader.TileMode.CLAMP);
         return Build.VERSION.SDK_INT >= 33 ? Api33.addOptics(blur, oled) : blur;

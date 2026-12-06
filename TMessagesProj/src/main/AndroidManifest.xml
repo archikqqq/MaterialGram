@@ -104,6 +104,7 @@
     <application
         android:name=".ApplicationLoader"
         android:label="@string/exteraAppName"
+        android:extractNativeLibs="false"
         android:allowBackup="true"
         android:restoreAnyVersion="true"
         android:backupAgent=".BackupAgent"
