@@ -2922,7 +2922,7 @@ public class ChatActivity extends BaseFragment implements
                 glassBackgroundSourceRenderNode != null ? glassBackgroundSourceRenderNode : glassBackgroundSourceFrostedRenderNode,
                 glassBackgroundSourceFrostedRenderNode);
             final BlurredBackgroundDrawableViewFactory menuFactory = new BlurredBackgroundDrawableViewFactory(menuSource);
-            menuFactory.setLiquidGlassEffectAllowed(true);
+            menuFactory.setFrostedGlassEffectAllowed(true);
             menuFactory.setGlassEngine(getGlassEngine());
             menuFactory.setSourceRootView(viewPositionWatcher, parentView);
             menuFactory.setLinkedViewsRef(glassAttachedViews);
@@ -2944,7 +2944,7 @@ public class ChatActivity extends BaseFragment implements
         }
 
         navbarContentSourceWallpaper = new GlassSourceWrapped();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SharedConfig.chatBlurEnabled()) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && org.telegram.utils.glass.FrostedGlass.isEnabled()) {
             scrollableViewNoiseSuppressor = new DownscaleScrollableNoiseSuppressor();
 
             recommendedAdditionalSizeY = Math.max(0, dp(48) - Math.min(AndroidUtilities.navigationBarHeight, AndroidUtilities.statusBarHeight));
@@ -2954,18 +2954,13 @@ public class ChatActivity extends BaseFragment implements
             glassBackgroundSourceFrostedRenderNode.setUnderSource(navbarContentSourceWallpaper);
 
             glassBackgroundDrawableFactoryFrosted = new BlurredBackgroundDrawableViewFactory(glassBackgroundSourceFrostedRenderNode);
-            glassBackgroundDrawableFactoryFrosted.setLiquidGlassEffectAllowed(true);
+            glassBackgroundDrawableFactoryFrosted.setFrostedGlassEffectAllowed(true);
 
-            if (LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)) {
-                glassBackgroundSourceRenderNode = new GlassSourceRenderNode(navbarContentSourceWallpaper);
-                glassBackgroundSourceRenderNode.setScrollableNoiseSuppressor(scrollableViewNoiseSuppressor, DownscaleScrollableNoiseSuppressor.DRAW_GLASS);
-                glassBackgroundSourceRenderNode.setUnderSource(navbarContentSourceWallpaper);
-                glassBackgroundDrawableFactory = new BlurredBackgroundDrawableViewFactory(glassBackgroundSourceRenderNode);
-                glassBackgroundDrawableFactory.setLiquidGlassEffectAllowed(true);
-            } else {
-                glassBackgroundSourceRenderNode = null;
-                glassBackgroundDrawableFactory = glassBackgroundDrawableFactoryFrosted;
-            }
+            glassBackgroundSourceRenderNode = new GlassSourceRenderNode(navbarContentSourceWallpaper);
+            glassBackgroundSourceRenderNode.setScrollableNoiseSuppressor(scrollableViewNoiseSuppressor, DownscaleScrollableNoiseSuppressor.DRAW_GLASS);
+            glassBackgroundSourceRenderNode.setUnderSource(navbarContentSourceWallpaper);
+            glassBackgroundDrawableFactory = new BlurredBackgroundDrawableViewFactory(glassBackgroundSourceRenderNode);
+            glassBackgroundDrawableFactory.setFrostedGlassEffectAllowed(true);
         } else {
             scrollableViewNoiseSuppressor = null;
             recommendedAdditionalSizeY = 0;
@@ -2975,6 +2970,8 @@ public class ChatActivity extends BaseFragment implements
 
             glassBackgroundDrawableFactory = new BlurredBackgroundDrawableViewFactory(navbarContentSourceWallpaper);
             glassBackgroundDrawableFactoryFrosted = new BlurredBackgroundDrawableViewFactory(navbarContentSourceWallpaper);
+            glassBackgroundDrawableFactory.setFrostedGlassEffectAllowed(true);
+            glassBackgroundDrawableFactoryFrosted.setFrostedGlassEffectAllowed(true);
         }
         navbarContentDrawableFactory = new BlurredBackgroundDrawableViewFactory(navbarContentSourceWallpaper);
         navbarContentDrawableFactory.setLinkedViewsRef(glassAttachedViews);
@@ -50255,7 +50252,7 @@ public class ChatActivity extends BaseFragment implements
     }
 
     public GlassSourceRenderNode getGlassSource() {
-        return LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? glassBackgroundSourceRenderNode : glassBackgroundSourceFrostedRenderNode;
+        return org.telegram.utils.glass.FrostedGlass.isActive() ? glassBackgroundSourceRenderNode : glassBackgroundSourceFrostedRenderNode;
     }
 
     public BlurredBackgroundDrawableViewFactory getGlassBackgroundDrawableFactory() {
@@ -51072,7 +51069,8 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void invalidateBlurCaptures(int flags) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || scrollableViewNoiseSuppressor == null) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || scrollableViewNoiseSuppressor == null
+                || !org.telegram.utils.glass.FrostedGlass.isActive()) {
             return;
         }
 

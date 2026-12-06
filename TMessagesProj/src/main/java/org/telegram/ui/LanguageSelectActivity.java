@@ -197,7 +197,8 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
         emptyView.setShowAtCenter(true);
 
         listView = new RecyclerListView(context);
-        listView.setSections();
+        listView.setMaterialSections(true);
+        listView.setSections(AndroidUtilities.dp(12), AndroidUtilities.dp(24), false);
         listView.setEmptyView(emptyView);
         listView.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
         listView.setSectionsDrawBackground(true);

@@ -472,12 +472,12 @@ public class UniversalRecyclerView extends RecyclerListView {
                     }
                 }
                 int viewType = viewHolder.getItemViewType();
-                if (ExteraConfig.getSectionsSeparatedHeaders() && UniversalAdapter.isHeader(viewType)) {
+                if ((hasMaterialSections() || ExteraConfig.getSectionsSeparatedHeaders()) && UniversalAdapter.isHeader(viewType)) {
                     return false;
                 }
                 return !UniversalAdapter.isShadow(viewType);
             },
-            viewType -> !UniversalAdapter.isShadow(viewType) && !(ExteraConfig.getSectionsSeparatedHeaders() && UniversalAdapter.isHeader(viewType)),
+            viewType -> !UniversalAdapter.isShadow(viewType) && !((hasMaterialSections() || ExteraConfig.getSectionsSeparatedHeaders()) && UniversalAdapter.isHeader(viewType)),
             padding, roundRadius,
             topPadding
         );

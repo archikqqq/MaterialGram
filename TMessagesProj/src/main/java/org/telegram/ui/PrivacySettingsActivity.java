@@ -310,7 +310,8 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
         FrameLayout frameLayout = (FrameLayout) fragmentView;
 
         listView = new RecyclerListView(context);
-        listView.setSections();
+        listView.setMaterialSections(true);
+        listView.setSections(dp(12), dp(24), false);
         listView.setSectionsDrawBackground(true);
         listView.setLayoutManager(layoutManager = new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false) {
             @Override

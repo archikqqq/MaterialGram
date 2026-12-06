@@ -14,7 +14,7 @@ import android.os.Build;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
-import org.telegram.messenger.LiteMode;
+import org.telegram.utils.glass.FrostedGlass;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.utils.RenderNodeEffects;
 import org.telegram.ui.ActionBar.Theme;
@@ -26,7 +26,8 @@ import java.util.List;
 
 @RequiresApi(api = Build.VERSION_CODES.S)
 public class DownscaleScrollableNoiseSuppressor {
-    public final boolean isLiquidGlassEnabled;
+    @Deprecated public final boolean isLiquidGlassEnabled = false;
+    private final boolean hasFrostedCapture;
     public final boolean allowNoiseSuppress;
     private final boolean simpleMode;
     private final int k;
@@ -36,12 +37,12 @@ public class DownscaleScrollableNoiseSuppressor {
     }
 
     public DownscaleScrollableNoiseSuppressor(boolean simple, boolean allowNoiseSuppress) {
-        isLiquidGlassEnabled = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS);
+        hasFrostedCapture = FrostedGlass.isEnabled();
         simpleMode = simple;
-        k = isLiquidGlassEnabled || allowNoiseSuppress ? 1 : 8; // 1
+        k = hasFrostedCapture || allowNoiseSuppress ? 1 : 8; // 1
 
         this.allowNoiseSuppress = allowNoiseSuppress;
-        resultRenderNodes = new RenderNode[isLiquidGlassEnabled || !simpleMode ? 2 : 1];
+        resultRenderNodes = new RenderNode[hasFrostedCapture || !simpleMode ? 2 : 1];
         for (int a = 0; a < resultRenderNodes.length; a++) {
             resultRenderNodes[a] = new RenderNode(null);
         }
@@ -56,13 +57,13 @@ public class DownscaleScrollableNoiseSuppressor {
             throw new IllegalStateException();
         }
 
-        if (!isLiquidGlassEnabled && simpleMode) {
+        if (!hasFrostedCapture && simpleMode) {
             canvas.drawRenderNode(resultRenderNodes[0]);
             return;
         }
 
         if (index == DRAW_GLASS) {
-            canvas.drawRenderNode(resultRenderNodes[isLiquidGlassEnabled ? 0 : 1]);
+            canvas.drawRenderNode(resultRenderNodes[hasFrostedCapture ? 0 : 1]);
         } else if (index == DRAW_FROSTED_GLASS_NO_SATURATION) {
             canvas.drawRenderNode(resultRenderNodes[0]);
         } else if (index == DRAW_FROSTED_GLASS) {
@@ -73,10 +74,10 @@ public class DownscaleScrollableNoiseSuppressor {
     public boolean hasLostDisplayLists;
     public void drawInline(Canvas canvas, int index) {
         final int a;
-        if (!isLiquidGlassEnabled && simpleMode) {
+        if (!hasFrostedCapture && simpleMode) {
             a = 0;
         } else if (index == DRAW_GLASS) {
-            a = isLiquidGlassEnabled ? 0 : 1;
+            a = hasFrostedCapture ? 0 : 1;
         } else if (index == DRAW_FROSTED_GLASS_NO_SATURATION) {
             a = 3;
         } else if (index == DRAW_FROSTED_GLASS) {
@@ -106,7 +107,7 @@ public class DownscaleScrollableNoiseSuppressor {
 
     /** How many pixels of the screen are in a pixel of what {@link #drawInline} draws; on the grid of the screen, positions are on a 16 px one. */
     public int getDownsample(int index) {
-        if (!isLiquidGlassEnabled || rectRenderNodesCount == 0) {
+        if (!hasFrostedCapture || rectRenderNodesCount == 0) {
             return 1;
         }
         final SourcePart sourcePart = rectRenderNodes.get(0);
@@ -367,7 +368,7 @@ public class DownscaleScrollableNoiseSuppressor {
 
     private RenderNode getRenderNode(int a, int b) {
         final SourcePart sourcePart = rectRenderNodes.get(b);
-        if (isLiquidGlassEnabled && sourcePart.renderNodesForGlass != null) {
+        if (hasFrostedCapture && sourcePart.renderNodesForGlass != null) {
             if (a == 3) {
                 return (sourcePart.renderNodesForGlass.renderNodeRestored[0]);
             } else if (a == 0) {
@@ -423,22 +424,15 @@ public class DownscaleScrollableNoiseSuppressor {
         final @Nullable DownscaledRenderNode renderNodesForGlass;
         final Rect position = new Rect();
         long lastHash;
+        private Boolean oledOptics;
 
         private SourcePart() {
-            if (isLiquidGlassEnabled) {
-                if (simpleMode) {
-                    renderNodesForGlass = new DownscaledRenderNode("glass", 0, true);
-                    renderNodesForGlass.setScale(4, 4);
-                    renderNodesForGlass.setPrimaryEffectBlur(dpf2(6f), RenderNodeEffects.getSaturationX3RenderEffect());
-                } else {
-                    renderNodesForGlass = new DownscaledRenderNode("glass", 1, true);
-                    renderNodesForGlass.setScale(4, 4);
-                    renderNodesForGlass.setPrimaryEffectBlur(dpf2(6f));
-                    renderNodesForGlass.setSecondaryEffect(0, RenderNodeEffects.getSaturationX3RenderEffect());
-                }
+            if (hasFrostedCapture) {
+                renderNodesForGlass = new DownscaledRenderNode("frosted backdrop", 0, true);
+                renderNodesForGlass.setScale(1, 1);
                 renderNodesForBlur = new DownscaledRenderNode("blur", 0);
                 renderNodesForBlur.setScale(8, 8);
-                renderNodesForBlur.setPrimaryEffectBlur(dpf2(40 - 1.66f));
+                renderNodesForBlur.setPrimaryEffectBlur(dpf2(24));
             } else if (simpleMode) {
                 renderNodesForBlur = new DownscaledRenderNode("blur", 0);
                 renderNodesForBlur.setScale(allowNoiseSuppress ? 16 : 8, allowNoiseSuppress ? 16 : 8);
@@ -463,8 +457,14 @@ public class DownscaleScrollableNoiseSuppressor {
 
         public void invalidate() {
             if (renderNodesForGlass != null) {
+                boolean oled = FrostedGlass.isOled();
+                if (oledOptics == null || oledOptics != oled) {
+                    oledOptics = oled;
+                    float radius = dpf2(24);
+                    renderNodesForGlass.setPrimaryEffect(FrostedGlass.createEffect(radius, radius, oled));
+                }
                 renderNodesForGlass.invalidateRenderNodes(renderNode);
-                renderNodesForBlur.invalidateRenderNodes(renderNodesForGlass.renderNodeRestored[0]);
+                renderNodesForBlur.invalidateRenderNodes(renderNode);
             } else {
                 renderNodesForBlur.invalidateRenderNodes(renderNode);
             }

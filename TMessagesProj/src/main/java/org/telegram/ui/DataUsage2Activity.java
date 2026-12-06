@@ -277,7 +277,8 @@ public class DataUsage2Activity extends BaseFragment {
             setCaptureSectionsDecoratorAllowed(true);
             setLayoutManager(layoutManager = new LinearLayoutManager(context));
             setAdapter(adapter = new Adapter());
-            setSections();
+            setMaterialSections(true);
+            setSections(dp(12), dp(24), false);
             setOnItemClickListener((view, position) -> {
                 if (view instanceof Cell && position >= 0 && position < itemInners.size()) {
                     ItemInner item = itemInners.get(position);

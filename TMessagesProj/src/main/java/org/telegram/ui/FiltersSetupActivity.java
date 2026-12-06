@@ -782,7 +782,8 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
                 return !(child instanceof FilterCell) || ((FilterCell) child).getDraggingProgress() <= 0;
             }
         };
-        listView.setSections();
+        listView.setMaterialSections(true);
+        listView.setSections(dp(12), dp(24), false);
         listView.setClipChildren(false);
         DefaultItemAnimator itemAnimator = new DefaultItemAnimator();
         itemAnimator.setDurations(350);
@@ -1171,7 +1172,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
             if (item == null) {
                 return;
             }
-            boolean divider = position + 1 < items.size() && items.get(position + 1).viewType != VIEW_TYPE_SHADOW;
+            boolean divider = false;
             boolean last = position + 1 >= items.size();
             switch (holder.getItemViewType()) {
                 case VIEW_TYPE_HEADER: {

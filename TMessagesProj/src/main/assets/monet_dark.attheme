@@ -690,10 +690,10 @@ voipgroup_windowBackgroundWhiteInputField=mWhite
 voipgroup_windowBackgroundWhiteInputFieldActivated=mWhite
 windowBackgroundCheckText=a1_100
 windowBackgroundChecked=a1_700
-windowBackgroundGray=n1_900(l=80)
+windowBackgroundGray=-15592425
 windowBackgroundGrayShadow=0
 windowBackgroundUnchecked=a1_700
-windowBackgroundWhite=n1_900
+windowBackgroundWhite=-15592425
 windowBackgroundWhiteBlackText=n1_50
 windowBackgroundWhiteBlueButton=a1_100
 windowBackgroundWhiteBlueHeader=a1_200

@@ -100,10 +100,15 @@ public class BlurredBackgroundDrawableViewFactory {
     }
 
 
-    private boolean isLiquidGlassEffectAllowed;
+    private boolean frostedGlassEffectAllowed;
 
-    public void setLiquidGlassEffectAllowed(boolean liquidGlassEffectAllowed) {
-        isLiquidGlassEffectAllowed = liquidGlassEffectAllowed;
+    @Deprecated
+    public void setLiquidGlassEffectAllowed(boolean allowed) {
+        setFrostedGlassEffectAllowed(allowed);
+    }
+
+    public void setFrostedGlassEffectAllowed(boolean allowed) {
+        frostedGlassEffectAllowed = allowed;
     }
 
     public BlurredBackgroundDrawable create() {
@@ -163,9 +168,9 @@ public class BlurredBackgroundDrawableViewFactory {
 
     public BlurredBackgroundDrawable create(View view, BlurredBackgroundColorProvider provider, boolean multiwindow) {
         final BlurredBackgroundDrawable drawable = createDrawable();
-        if (isLiquidGlassEffectAllowed) {
+        if (frostedGlassEffectAllowed) {
             // drawn while the glass settings have it on
-            drawable.setLiquidGlassEffectAllowed();
+            drawable.setFrostedGlassEffectAllowed();
         }
 
         drawable.setColorProvider(provider);

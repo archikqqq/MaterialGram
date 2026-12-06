@@ -2489,6 +2489,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         @Override
+        public boolean useSpringForSwipeCancel() {
+            return !onlySelect && parentPage.isDefaultDialogType();
+        }
+
+        @Override
         public int getMovementFlags(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
             if (waitingForDialogsAnimationEnd(parentPage) || parentLayout != null && parentLayout.isInPreviewMode() || rightSlidingDialogContainer.hasFragment() || communityId != 0) {
                 return 0;
@@ -2798,11 +2803,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             iBlur3SourceGlassFrosted.setScrollableNoiseSuppressor(scrollableViewNoiseSuppressor, DownscaleScrollableNoiseSuppressor.DRAW_FROSTED_GLASS);
 
             iBlur3FactoryLiquidGlass = new BlurredBackgroundDrawableViewFactory(iBlur3SourceGlass);
-            iBlur3FactoryLiquidGlass.setLiquidGlassEffectAllowed(true);
-            iBlur3FactoryLiquidGlass.setOutset(LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? dp(8) : dp(48));
+            iBlur3FactoryLiquidGlass.setFrostedGlassEffectAllowed(true);
+            iBlur3FactoryLiquidGlass.setOutset(org.telegram.utils.glass.FrostedGlass.isActive() ? dp(8) : dp(48));
 
             iBlur3FactoryFrostedLiquidGlass = new BlurredBackgroundDrawableViewFactory(iBlur3SourceGlassFrosted);
-            iBlur3FactoryFrostedLiquidGlass.setLiquidGlassEffectAllowed(true);
+            iBlur3FactoryFrostedLiquidGlass.setFrostedGlassEffectAllowed(true);
             iBlur3FactoryFrostedLiquidGlass.setOutset(dp(48));
 
             iBlur3FactoryBlur = new BlurredBackgroundDrawableViewFactory(iBlur3SourceGlassFrosted);
@@ -2813,6 +2818,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             iBlur3FactoryFrostedLiquidGlass = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);
             iBlur3FactoryLiquidGlass = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);
             iBlur3FactoryBlur = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);
+            iBlur3FactoryFrostedLiquidGlass.setFrostedGlassEffectAllowed(true);
+            iBlur3FactoryLiquidGlass.setFrostedGlassEffectAllowed(true);
         }
 
         iBlur3FactoryFade = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);
@@ -3391,7 +3398,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         ActionBarMenu menu = actionBar.createMenu();
         menu.setTranslationX(-dp(5));
-        searchItem = menu.addItem(0, R.drawable.outline_header_search).setIsSearchField(true, false);
+        searchItem = menu.addItem(0, R.drawable.ic_mg_search).setIsSearchField(true, false);
         searchItem.setOnClickListener(v -> {
             showSearch(true, false, true);
             fragmentSearchFieldWatcher.toggleSearch(true);
@@ -4881,6 +4888,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
             viewPage.dialogsAdapter.setArchivedPullDrawable(viewPage.pullForegroundDrawable);
             viewPage.listView.setAdapter(viewPage.dialogsAdapter);
+            if (!onlySelect && communityId == 0) {
+                viewPage.listView.setMaterialSections(true);
+                viewPage.listView.setCaptureSectionsDecoratorAllowed(true);
+                viewPage.listView.setSections(
+                    view -> view instanceof DialogCell,
+                    type -> type == DialogsAdapter.VIEW_TYPE_DIALOG,
+                    dp(8), dp(24), false
+                );
+            }
 
             viewPage.listView.setEmptyView(folderId == 0 && communityId == 0 ? viewPage.progressView : null);
             viewPage.scrollHelper = new RecyclerAnimationScrollHelper(viewPage.listView, viewPage.layoutManager);
@@ -5069,7 +5085,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
             BlurredBackgroundWithFadeDrawable fadeDrawable = new BlurredBackgroundWithFadeDrawable(
                     iBlur3FactoryFade.create(chatInputViewsContainer, null));
-            if (!SharedConfig.chatBlurEnabled() || LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)) {
+            if (!SharedConfig.chatBlurEnabled() || org.telegram.utils.glass.FrostedGlass.isActive()) {
                 fadeDrawable.setFadeHeight(dp(72), true);
             }
 
@@ -6964,12 +6980,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         pinItem = actionMode.addItemWithWidth(pin, R.drawable.msg_pin, dp(48));
         muteItem = actionMode.addItemWithWidth(mute, R.drawable.msg_mute, dp(48));
-        archive2Item = actionMode.addItemWithWidth(archive2, R.drawable.msg_archive, dp(48));
+        archive2Item = actionMode.addItemWithWidth(archive2, R.drawable.ic_mg_archive, dp(48));
         deleteItem = actionMode.addItemWithWidth(delete, R.drawable.msg_delete, dp(48), LocaleController.getString(R.string.Delete));
 
         ActionBarMenuItem otherItem = actionMode.addItemWithWidth(0, R.drawable.ic_ab_other, dp(48), LocaleController.getString(R.string.AccDescrMoreOptions));
         actionMode.addView(new View(getContext()), LayoutHelper.createLinear(5, LayoutHelper.MATCH_PARENT));
-        archiveItem = otherItem.addSubItem(archive, R.drawable.msg_archive, LocaleController.getString(R.string.Archive));
+        archiveItem = otherItem.addSubItem(archive, R.drawable.ic_mg_archive, LocaleController.getString(R.string.Archive));
         pin2Item = otherItem.addSubItem(pin2, R.drawable.msg_pin, LocaleController.getString(R.string.DialogPin));
         addToFolderItem = otherItem.addSubItem(add_to_folder, R.drawable.msg_addfolder, LocaleController.getString(R.string.FilterAddTo));
         readItem = otherItem.addSubItem(read, R.drawable.msg_markread, LocaleController.getString(R.string.MarkAsRead));
@@ -9366,7 +9382,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             floatingButton3.setImageResource(R.drawable.floating_check);
             floatingButton3.setContentDescription(LocaleController.getString(R.string.Done));
         } else {
-            floatingButton3.setImageResource(R.drawable.filled_fab_compose_32);
+            floatingButton3.setImageResource(R.drawable.ic_mg_edit);
             floatingButton3.setContentDescription(LocaleController.getString(R.string.NewMessageTitle));
         }
     }
@@ -10370,8 +10386,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
             } else if (canArchiveCount != 0 && communitiesCount == 0 && communityId == 0) {
                 final String contentDescription = LocaleController.getString(R.string.Archive);
-                archiveItem.setTextAndIcon(contentDescription, R.drawable.msg_archive);
-                archive2Item.setIcon(R.drawable.msg_archive);
+                archiveItem.setTextAndIcon(contentDescription, R.drawable.ic_mg_archive);
+                archive2Item.setIcon(R.drawable.ic_mg_archive);
                 archive2Item.setContentDescription(contentDescription);
                 if (filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE) {
                     archive2Item.setVisibility(View.VISIBLE);
@@ -14464,7 +14480,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void invalidateBlurCaptures(int flags) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || scrollableViewNoiseSuppressor == null) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || scrollableViewNoiseSuppressor == null
+                || !org.telegram.utils.glass.FrostedGlass.isActive()) {
             return;
         }
 
@@ -14490,14 +14507,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 } else {
                     iBlur3PositionMainTabs.set(parentGlassPosition);
                 }
-                iBlur3PositionMainTabs.inset(0, LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0 : -dp(48));
+                iBlur3PositionMainTabs.inset(0, org.telegram.utils.glass.FrostedGlass.isActive() ? 0 : -dp(48));
 
                 hasBottomBlur = true;
             } else if (commentView != null && chatInputViewsContainer != null) {
                 iBlur3PositionMainTabs.set(0,
                     fragmentView.getMeasuredHeight() - calculateListViewPaddingBottom(),
                     fragmentView.getMeasuredWidth(), fragmentView.getMeasuredHeight());
-                iBlur3PositionMainTabs.inset(0, LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0 : -dp(48));
+                iBlur3PositionMainTabs.inset(0, org.telegram.utils.glass.FrostedGlass.isActive() ? 0 : -dp(48));
 
                 hasBottomBlur = true;
             }

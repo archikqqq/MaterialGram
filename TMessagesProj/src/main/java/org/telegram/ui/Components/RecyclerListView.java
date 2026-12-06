@@ -3516,6 +3516,19 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     public static final int TAG_NOT_SECTION = -33024;
     public static final int TAG_ROUND_SECTION = R.id.round_section_tag;
     private static final int SEGMENTED_SECTION_GAP_DP = 2;
+    private boolean materialSections;
+
+    public void setMaterialSections(boolean enabled) {
+        materialSections = enabled;
+        if (hasSections()) {
+            invalidateItemDecorations();
+            invalidate();
+        }
+    }
+
+    public boolean hasMaterialSections() {
+        return materialSections;
+    }
 
     public void setSegmentedSectionsEnabled(boolean enabled) {
         if (segmentedSectionsEnabled == enabled) {
@@ -3529,7 +3542,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     private boolean useSegmentedSections() {
-        return segmentedSectionsEnabled && ExteraConfig.getDividerStyle() == DividerStyle.SEGMENTS;
+        return materialSections || segmentedSectionsEnabled && ExteraConfig.getDividerStyle() == DividerStyle.SEGMENTS;
     }
 
     public static boolean isRoundSectionView(View view) {
@@ -3727,7 +3740,8 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     int getSectionColorForDecoration() {
-        return Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider);
+        return materialSections ? org.telegram.ui.ActionBar.MaterialGramColors.SURFACE_CONTAINER.color(resourcesProvider)
+            : Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider);
     }
 
     int getSectionsBackgroundColorForDecoration() {
@@ -3909,7 +3923,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     private float getSegmentedSectionTopRadius(View child, RectF rect) {
         boolean hasAbove = hasSegmentedSectionNeighbor(child, -1);
         boolean hasBelow = hasSegmentedSectionNeighbor(child, 1);
-        if (!hasAbove && !hasBelow && isRoundSectionView(child)) {
+        if (!materialSections && !hasAbove && !hasBelow && isRoundSectionView(child)) {
             return getSingleSectionRadius(rect);
         }
         return hasAbove ? Math.min(sectionRadius, dp(4)) : sectionRadius;
@@ -3918,7 +3932,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     private float getSegmentedSectionBottomRadius(View child, RectF rect) {
         boolean hasAbove = hasSegmentedSectionNeighbor(child, -1);
         boolean hasBelow = hasSegmentedSectionNeighbor(child, 1);
-        if (!hasAbove && !hasBelow && isRoundSectionView(child)) {
+        if (!materialSections && !hasAbove && !hasBelow && isRoundSectionView(child)) {
             return getSingleSectionRadius(rect);
         }
         return hasBelow ? Math.min(sectionRadius, dp(4)) : sectionRadius;
@@ -4142,8 +4156,12 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     private final static Path sectionBackgroundPath = new Path();
     private final static float[] radii = new float[8];
     public static void drawBackgroundRect(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha, Theme.ResourcesProvider resourcesProvider) {
+        drawSectionShape(canvas, rect, topRadius, bottomRadius, alpha, Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+    }
+
+    private static void drawSectionShape(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha, int color) {
         sectionBackgroundPaint.setShadowLayer(0, 0, 0, 0);
-        sectionBackgroundPaint.setColor(multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider), alpha));
+        sectionBackgroundPaint.setColor(multAlpha(color, alpha));
         if (topRadius <= 0 && bottomRadius <= 0) {
             canvas.drawRect(rect, sectionBackgroundPaint);
         } else if (topRadius == bottomRadius) {
@@ -4157,7 +4175,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         }
     }
     public void drawBackgroundRect(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha) {
-        drawBackgroundRect(canvas, rect, topRadius, bottomRadius, alpha, resourcesProvider);
+        drawSectionShape(canvas, rect, topRadius, bottomRadius, alpha, getSectionColorForDecoration());
     }
 
     private final Path clipPath = new Path();

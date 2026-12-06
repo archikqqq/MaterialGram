@@ -642,6 +642,9 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
     }
 
     private boolean hasDivider(int position) {
+        if (listView != null && listView.hasMaterialSections()) {
+            return false;
+        }
         UItem item = getItem(position);
         UItem nextItem = getItem(position + 1);
 
@@ -787,6 +790,10 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
                 if (item.iconColor != null) {
                     cell.setColorfulIcon(item.iconColor, item.iconColor, item.iconResId, false);
                 }
+                Drawable badge = MaterialSettingsIcons.badge(context, item.iconResId);
+                if (badge != null) {
+                    cell.setMaterialSettingsBadge(badge);
+                }
                 if (item.pad > 0) {
                     cell.setOffsetFromImage(item.pad);
                 }
@@ -874,7 +881,7 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
                 if (viewType == VIEW_TYPE_SHADOW || viewType == VIEW_TYPE_LARGE_SHADOW) {
                     TextInfoPrivacyCell cell2 = (TextInfoPrivacyCell) holder.itemView;
                     if (TextUtils.isEmpty(item.text)) {
-                        cell2.setFixedSize(viewType == VIEW_TYPE_LARGE_SHADOW ? 220 : 12);
+                        cell2.setFixedSize(viewType == VIEW_TYPE_LARGE_SHADOW ? 220 : listView.hasMaterialSections() ? 14 : 12);
                         cell2.setText("");
                     } else {
                         cell2.setFixedSize(0);

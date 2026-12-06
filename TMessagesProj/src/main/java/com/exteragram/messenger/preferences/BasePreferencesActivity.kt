@@ -115,7 +115,8 @@ abstract class BasePreferencesActivity : BaseFragment() {
         pinnedHeader = createPinnedHeader(context, simpleGlass.factory)
 
         listView = UniversalRecyclerView(this, ::fillItems, ::onClick, ::onLongClick).apply {
-            setSections()
+            setMaterialSections(true)
+            setSections(AndroidUtilities.dp(12f), AndroidUtilities.dp(24f).toFloat(), false)
             if (needHideTitle()) actionBar.setAdaptiveBackground(this, true)
             adapter.setApplyBackground(false)
             setClipToPadding(false)

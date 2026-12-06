@@ -99,14 +99,15 @@ public class BaseFragmentSimpleGlass {
 
             factory = new BlurredBackgroundDrawableViewFactory(glassBackgroundSourceRenderNode, frostedSourceRenderNode, glassBackgroundSourceColor);
             factory.setGlassEngine(glassEngine);
-            factory.setLiquidGlassEffectAllowed(true);
+            factory.setFrostedGlassEffectAllowed(true);
 
             menuGlassSource = new GlassSourceCrossfade(glassBackgroundSourceRenderNode, frostedSourceRenderNode);
             frostedFactory = new BlurredBackgroundDrawableViewFactory(frostedSourceRenderNode, frostedSourceRenderNode, glassBackgroundSourceColor);
             frostedFactory.setGlassEngine(glassEngine);
+            frostedFactory.setFrostedGlassEffectAllowed(true);
             menuFactory = new BlurredBackgroundDrawableViewFactory(menuGlassSource, frostedSourceRenderNode, glassBackgroundSourceColor);
             menuFactory.setGlassEngine(glassEngine);
-            menuFactory.setLiquidGlassEffectAllowed(true);
+            menuFactory.setFrostedGlassEffectAllowed(true);
 
             glassSourceForFadeDrawable = glassCaptureSourceCanvas.getSource(GlassCaptureSourceCanvas.SourceIndex.BLURRED);
             glassSourceForHeaderFade = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
@@ -120,6 +121,7 @@ public class BaseFragmentSimpleGlass {
             frostedGlassSource = null;
             factory = new BlurredBackgroundDrawableViewFactory(glassBackgroundSourceColor);
             factory.setGlassEngine(glassEngine);
+            factory.setFrostedGlassEffectAllowed(true);
             menuGlassSource = null;
             menuFactory = factory;
             frostedFactory = factory;

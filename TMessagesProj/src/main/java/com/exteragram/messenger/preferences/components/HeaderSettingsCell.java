@@ -19,8 +19,6 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Canvas;
 import android.graphics.Path;
-import android.graphics.PorterDuff;
-import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.util.TypedValue;
@@ -42,6 +40,7 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
+import org.telegram.messenger.browser.Browser;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RLottieImageView;
@@ -60,14 +59,13 @@ public class HeaderSettingsCell extends LinearLayout implements CustomPreference
         setOrientation(VERTICAL);
         setGravity(Gravity.CENTER);
 
-        Drawable arrow = ContextCompat.getDrawable(context, R.drawable.ic_foreground).mutate();
+        Drawable logo = ContextCompat.getDrawable(context, R.drawable.materialgram_mark).mutate();
         Theme.ThemeInfo theme = Theme.getActiveTheme();
-        int color = ContextCompat.getColor(context, R.color.ic_background);
+        int color = Theme.getColor(Theme.key_windowBackgroundWhiteBlueText);
 
         if (theme.isMonet() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             color = MonetUtils.getColor(theme.isDark() ? "a2_800" : "a1_100");
-            arrow = ContextCompat.getDrawable(context, R.drawable.ic_foreground_solid).mutate();
-            arrow.setColorFilter(new PorterDuffColorFilter(MonetUtils.getColor(theme.isDark() ? "a1_200" : "a1_700"), PorterDuff.Mode.MULTIPLY));
+            logo.setTint(MonetUtils.getColor(theme.isDark() ? "a1_200" : "a1_700"));
         }
 
         imageView = new RLottieImageView(context) {
@@ -81,7 +79,7 @@ public class HeaderSettingsCell extends LinearLayout implements CustomPreference
         };
         imageView.setBackgroundColor(color);
         imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        imageView.setImageDrawable(arrow);
+        imageView.setImageDrawable(logo);
         addView(imageView, LayoutHelper.createLinear(72, 72, Gravity.CENTER | Gravity.TOP, 0, 28, 0, 0));
 
         titleTextView = new TextView(context);
@@ -117,7 +115,16 @@ public class HeaderSettingsCell extends LinearLayout implements CustomPreference
         subtitleTextView.setMaxLines(0);
         subtitleTextView.setSingleLine(false);
         subtitleTextView.setPadding(0, 0, 0, 0);
-        addView(subtitleTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER | Gravity.TOP, 60, 2, 60, 28));
+        addView(subtitleTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER | Gravity.TOP, 16, 2, 16, 0));
+
+        TextView attribution = new TextView(context);
+        attribution.setGravity(Gravity.CENTER);
+        attribution.setText(R.string.MaterialGramAttribution);
+        attribution.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText));
+        attribution.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        attribution.setMinHeight(AndroidUtilities.dp(48));
+        attribution.setOnClickListener(v -> Browser.openUrl(context, "https://github.com/exteraSquad/exteraGram"));
+        addView(attribution, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 16, 0, 16, 0));
     }
 
     private Path getPath() {

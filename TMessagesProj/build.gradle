@@ -5,8 +5,6 @@ plugins {
     id 'com.chaquo.python'
     id 'org.jetbrains.kotlin.plugin.serialization'
     id 'com.google.devtools.ksp'
-    id 'com.google.gms.google-services'
-    id 'com.google.firebase.crashlytics'
     id 'androidx.baselineprofile'
     id 'idea'
     id 'org.telegram.build-plugin'
@@ -48,8 +46,13 @@ configurations.implementation {
     exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
 }
 
-apply plugin: 'com.google.gms.google-services'
-apply plugin: 'com.google.firebase.crashlytics'
+def firebaseConfig = file('google-services.json')
+if (firebaseConfig.isFile() && new groovy.json.JsonSlurper().parse(firebaseConfig).client.any {
+    it.client_info.android_client_info.package_name == APP_PACKAGE
+}) {
+    apply plugin: 'com.google.gms.google-services'
+    apply plugin: 'com.google.firebase.crashlytics'
+}
 apply plugin: 'androidx.baselineprofile'
 
 def isPmBuild = "false"
@@ -92,7 +95,7 @@ android {
 
     Properties localProperties = new Properties()
     if (project.rootProject.file('API_KEYS').exists()) {
-        localProperties.load(project.rootProject.file('API_KEYS').newDataInputStream())
+        project.rootProject.file('API_KEYS').withInputStream { localProperties.load(it) }
     }
 
     defaultConfig {
@@ -112,7 +115,7 @@ android {
         buildConfigField 'boolean', 'DEBUG_PRIVATE_VERSION', 'false'
 
         // Google Console: https://console.cloud.google.com/google/maps-apis/credentials
-        resValue 'string', 'MAPS_V2_API', localProperties.getProperty("MAPS_V2_API")
+        resValue 'string', 'MAPS_V2_API', localProperties.getProperty("MAPS_V2_API", "")
 
         vectorDrawables.generatedDensities = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi']
         multiDexEnabled = true
@@ -160,7 +163,7 @@ android {
         release {
             storeFile file("config/exteraGram.jks")
             storePassword localProperties.getProperty("SIGNING_KEY_STORE_PASSWORD")
-            keyAlias localProperties.getProperty("SIGNING_KEY_ALIAS")
+            keyAlias localProperties.getProperty("SIGNING_KEY_ALIAS", "materialgram")
             keyPassword localProperties.getProperty("SIGNING_KEY_PASSWORD")
         }
     }
@@ -297,7 +300,7 @@ androidComponents {
         def baseVersionCode = android.defaultConfig.versionCode
 
         variant.outputs.each { output ->
-            output.outputFileName.set("exteraGram-${appTypeFlavorName}-${buildTypePrefix}${abi}-${formattedDate}.apk")
+            output.outputFileName.set("MaterialGram-${appTypeFlavorName}-${buildTypePrefix}${abi}-${formattedDate}.apk")
             output.versionCode.set(baseVersionCode * (isPmBuild == "true" ? 100 : 10) + abiVersionCode)
         }
     }

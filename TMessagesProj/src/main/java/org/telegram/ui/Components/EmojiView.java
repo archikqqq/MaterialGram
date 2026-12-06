@@ -2937,8 +2937,8 @@ public class EmojiView extends FrameLayout implements
             blurredBackgroundSourceRenderNode.setScrollableNoiseSuppressor(scrollableViewNoiseSuppressor, DownscaleScrollableNoiseSuppressor.DRAW_GLASS);
 
             blurredBackgroundDrawableFactory = new BlurredBackgroundDrawableViewFactory(blurredBackgroundSourceRenderNode);
-            blurredBackgroundDrawableFactory.setLiquidGlassEffectAllowed(true);
-            blurredBackgroundDrawableFactory.setOutset(LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? dp(8) : dp(48));
+            blurredBackgroundDrawableFactory.setFrostedGlassEffectAllowed(true);
+            blurredBackgroundDrawableFactory.setOutset(org.telegram.utils.glass.FrostedGlass.isActive() ? dp(8) : dp(48));
             blurredBackgroundDrawableFactory.setGlassEngine(glassEngine);
 
             // glassEngine.addAdditionalInvalidationCondition(() -> !scrollableViewNoiseSuppressor.hasDisplayLists(DownscaleScrollableNoiseSuppressor.DRAW_GLASS));

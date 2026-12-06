@@ -247,7 +247,7 @@ public class PdfViewerActivity extends BaseFragment {
         final BlurredBackgroundDrawableViewFactory glassFactory;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && iBlur3SourceGlass != null) {
             glassFactory = new BlurredBackgroundDrawableViewFactory(iBlur3SourceGlass);
-            glassFactory.setLiquidGlassEffectAllowed(LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS));
+            glassFactory.setFrostedGlassEffectAllowed(org.telegram.utils.glass.FrostedGlass.isActive());
         } else {
             glassFactory = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);
         }

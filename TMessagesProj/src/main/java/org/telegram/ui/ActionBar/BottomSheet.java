@@ -1798,7 +1798,14 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                     }
                     BottomSheetCell cell = new BottomSheetCell(getContext(), cellType, resourcesProvider);
                     cell.setTextAndIcon(items[a], itemIcons != null ? itemIcons[a] : 0, null, bigTitle);
-                    containerView.addView(cell, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.LEFT | Gravity.TOP, 0, topOffset, 0, 0));
+                    boolean first = MaterialMenuRows.startsGroup(items, a);
+                    boolean last = MaterialMenuRows.endsGroup(items, a);
+                    cell.setBackground(MaterialMenuRows.background(first, last,
+                        Theme.getColor(Theme.key_dialogButtonSelector, resourcesProvider), resourcesProvider));
+                    if (!itemViews.isEmpty()) {
+                        topOffset += first ? 14 : 2;
+                    }
+                    containerView.addView(cell, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.LEFT | Gravity.TOP, 12, topOffset, 12, 0));
                     topOffset += 48;
                     cell.setTag(a);
                     cell.setOnClickListener(v -> dismissWithButtonClick((Integer) v.getTag()));

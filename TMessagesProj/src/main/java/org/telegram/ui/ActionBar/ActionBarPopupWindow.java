@@ -656,7 +656,16 @@ public class ActionBarPopupWindow extends PopupWindow {
             int count = linearLayout.getChildCount();
             for (int a = 0; a < count; a++) {
                 View child = linearLayout.getChildAt(a);
-                child.setBackground(Theme.createRadSelectorDrawable(color, a == 0 ? 10 : 0, a == count - 1 ? 10 : 0));
+                if (!(child instanceof ActionBarMenuSubItem)) {
+                    continue;
+                }
+                boolean first = a == 0 || !(linearLayout.getChildAt(a - 1) instanceof ActionBarMenuSubItem);
+                boolean last = a == count - 1 || !(linearLayout.getChildAt(a + 1) instanceof ActionBarMenuSubItem);
+                child.setBackground(MaterialMenuRows.background(first, last, color, null));
+                if (child.getLayoutParams() instanceof LinearLayout.LayoutParams params) {
+                    params.topMargin = dp(a == 0 ? 0 : first ? 14 : 2);
+                    child.setLayoutParams(params);
+                }
             }
         }
 

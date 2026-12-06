@@ -5,11 +5,12 @@ import java.util.Objects;
 public class GlassSettings {
 
     public final boolean isBlurEnabled;
-    public final boolean isLiquidGlassEnabled;
+    @Deprecated public final boolean isLiquidGlassEnabled = false;
+    public final boolean isFrostedGlassEnabled;
 
-    public GlassSettings(boolean isBlurEnabled, boolean isLiquidGlassEnabled) {
+    public GlassSettings(boolean isBlurEnabled, boolean isFrostedGlassEnabled) {
         this.isBlurEnabled = isBlurEnabled;
-        this.isLiquidGlassEnabled = isLiquidGlassEnabled;
+        this.isFrostedGlassEnabled = isFrostedGlassEnabled;
     }
 
     @Override
@@ -23,11 +24,11 @@ public class GlassSettings {
 
         GlassSettings settings = (GlassSettings) object;
         return isBlurEnabled == settings.isBlurEnabled
-                && isLiquidGlassEnabled == settings.isLiquidGlassEnabled;
+                && isFrostedGlassEnabled == settings.isFrostedGlassEnabled;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(isBlurEnabled, isLiquidGlassEnabled);
+        return Objects.hash(isBlurEnabled, isFrostedGlassEnabled);
     }
 }

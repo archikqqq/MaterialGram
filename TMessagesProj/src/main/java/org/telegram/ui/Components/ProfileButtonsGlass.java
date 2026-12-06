@@ -132,11 +132,11 @@ public final class ProfileButtonsGlass {
 
         actionsFactory = createFactory(engine, actionsSource);
         headerFactory = createFactory(engine, headerSource);
-        headerFactory.setLiquidGlassEffectAllowed(true);
+        headerFactory.setFrostedGlassEffectAllowed(true);
 
         menuSource = new GlassSourceCrossfade(headerSource, new SettingsSource(simpleGlass.frostedFactory));
         menuFactory = createFactory(engine, menuSource);
-        menuFactory.setLiquidGlassEffectAllowed(true);
+        menuFactory.setFrostedGlassEffectAllowed(true);
     }
 
     private BlurredBackgroundDrawableViewFactory createFactory(GlassEngine engine, GlassSource source) {
@@ -227,7 +227,7 @@ public final class ProfileButtonsGlass {
             if (!settings.isBlurEnabled) {
                 return factory.getStaticSource();
             }
-            return settings.isLiquidGlassEnabled && Build.VERSION.SDK_INT >= 33 ? factory.getSource() : factory.getFrostedSource();
+            return settings.isFrostedGlassEnabled ? factory.getSource() : factory.getFrostedSource();
         }
 
         @Override

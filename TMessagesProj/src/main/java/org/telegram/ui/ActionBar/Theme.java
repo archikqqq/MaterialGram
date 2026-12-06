@@ -4111,7 +4111,7 @@ public class Theme {
         themes.add(themeInfo);
         themesDict.put("Night", themeInfo);
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        {
             themeInfo = new ThemeInfo();
             themeInfo.name = "Monet Light";
             themeInfo.assetName = "monet_light.attheme";
@@ -4121,6 +4121,7 @@ public class Theme {
             themeInfo.sortIndex = 6;
             themes.add(themeInfo);
             themesDict.put(themeInfo.name, themeInfo);
+            currentDayTheme = themeInfo;
 
             themeInfo = new ThemeInfo();
             themeInfo.name = "Monet Dark";
@@ -4131,6 +4132,7 @@ public class Theme {
             themeInfo.sortIndex = 7;
             themes.add(themeInfo);
             themesDict.put(themeInfo.name, themeInfo);
+            currentNightTheme = themeInfo;
 
             themeInfo = new ThemeInfo();
             themeInfo.name = "Monet Black";
@@ -4384,7 +4386,8 @@ public class Theme {
                 oldEditorNew.apply();
             }
 
-            selectedAutoNightType = preferences.getInt("selectedAutoNightType", AUTO_NIGHT_TYPE_NONE);
+            selectedAutoNightType = preferences.getInt("selectedAutoNightType",
+                preferences.contains("theme") ? AUTO_NIGHT_TYPE_NONE : AUTO_NIGHT_TYPE_SYSTEM);
             autoNightScheduleByLocation = preferences.getBoolean("autoNightScheduleByLocation", false);
             autoNightBrighnessThreshold = preferences.getFloat("autoNightBrighnessThreshold", 0.25f);
             autoNightDayStartTime = preferences.getInt("autoNightDayStartTime", 22 * 60);
@@ -4410,7 +4413,7 @@ public class Theme {
             throw new RuntimeException(e);
         }
         if (applyingTheme == null) {
-            applyingTheme = defaultTheme;
+            applyingTheme = currentDayTheme;
         } else {
             currentDayTheme = applyingTheme;
         }

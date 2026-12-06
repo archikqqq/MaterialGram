@@ -419,6 +419,7 @@ public class GlassCaptureSourceCanvas {
 
         private float glassRadius;
         private float frostedGlassRadius;
+        private boolean oledOptics;
 
         private int glassOffsetX, glassOffsetY;
         private int frostedGlassOffsetX, frostedGlassOffsetY;
@@ -428,16 +429,17 @@ public class GlassCaptureSourceCanvas {
                 int frostedGlassDownsample,
                 int normalizationDownsample
         ) {
-            if (this.glassDownsample != glassDownsample) {
+            final boolean oled = FrostedGlass.isOled();
+            if (this.glassDownsample != glassDownsample || oledOptics != oled) {
                 this.glassDownsample = glassDownsample;
-                glassRadius = blurRadiusForDownsample(dpf2(7), glassDownsample);
-                renderNodeBlurred.setRenderEffect(RenderEffect.createBlurEffect(
-                        glassRadius, glassRadius, Shader.TileMode.CLAMP));
+                oledOptics = oled;
+                glassRadius = blurRadiusForDownsample(dpf2(24), glassDownsample);
+                renderNodeBlurred.setRenderEffect(FrostedGlass.createEffect(glassRadius, glassRadius, oled));
             }
             if (this.frostedGlassDownsample != frostedGlassDownsample) {
                 this.frostedGlassDownsample = frostedGlassDownsample;
                 frostedGlassRadius = blurRadiusForDownsample(
-                        dpf2(36), frostedGlassDownsample);
+                        dpf2(24), frostedGlassDownsample);
                 renderNodeGlassFrosted.setRenderEffect(RenderEffect.createBlurEffect(
                         frostedGlassRadius, frostedGlassRadius, Shader.TileMode.CLAMP));
                 renderNodeFrostedFiltered.setRenderEffect(RenderEffect.createBlurEffect(
@@ -513,12 +515,12 @@ public class GlassCaptureSourceCanvas {
             recordingCanvas.drawRenderNode(renderNodeBlurred);
             renderNodeGlass.endRecording();
 
-            recordFrosted(renderNodeGlassFrosted, renderNodeGlass, rootWidth, rootHeight);
+            recordFrosted(renderNodeGlassFrosted, renderNode, rootWidth, rootHeight);
 
             if (frostedFiltered) {
                 renderNodeFiltered.setPosition(0, 0, glassWidth, glassHeight);
                 recordingCanvas = renderNodeFiltered.beginRecording();
-                recordingCanvas.drawRenderNode(renderNodeBlurred);
+                recordingCanvas.drawRenderNode(renderNode);
                 renderNodeFiltered.endRecording();
 
                 recordFrosted(renderNodeFrostedFiltered, renderNodeFiltered, rootWidth, rootHeight);

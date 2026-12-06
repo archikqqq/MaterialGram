@@ -245,7 +245,7 @@ public class CustomPillEditorActivity extends BasePreferencesActivity {
         BlurredBackgroundProvider searchBackground = new BlurredBackgroundProviderBuilder(getResourceProvider())
                 .setBackgroundColor((r, isDark) -> {
                     int fieldColor = ColorUtils.compositeColors(Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, r), isDark ? 0.07f : 0.05f), Theme.getColor(Theme.key_windowBackgroundWhite, r));
-                    float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.76f;
+                    float alpha = org.telegram.utils.glass.FrostedGlass.isActive() ? 0.85f : 0.76f;
                     return BlurredBackgroundProviderImpl.solveSrcColor(Theme.getColor(Theme.key_windowBackgroundGray, r), fieldColor, alpha);
                 })
                 .setStrokeColorTop(0x11000000, 0x06FFFFFF)

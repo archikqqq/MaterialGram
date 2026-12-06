@@ -28,19 +28,17 @@ import androidx.annotation.RequiresApi;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.math.MathUtils;
 
-import com.exteragram.messenger.ExteraConfig;
-import com.exteragram.messenger.GlassOutlineStyle;
 
 import org.telegram.messenger.utils.RadiiUtils;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.Blur3HashImpl;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
-import org.telegram.ui.Components.blur3.LiquidGlassEffect;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProviderThemed;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider;
 import org.telegram.ui.Components.blur3.utils.NinePatchBuilder;
 import org.telegram.utils.glass.GlassDrawable;
+import org.telegram.utils.glass.FrostedGlass;
 import org.telegram.utils.glass.GlassEngine;
 import org.telegram.utils.glass.GlassSettings;
 import org.telegram.utils.glass.fade.GlassFadeBlurredDrawable;
@@ -54,7 +52,6 @@ import java.lang.ref.WeakReference;
 import java.util.Arrays;
 
 /**
- * The glass: a rounded rect of a {@link GlassSource} under a tint, with a shadow and a {@link GlassRim}.
  * <p>
  * How it is drawn depends on the source and changes on the fly, as {@link org.telegram.utils.glass.fade.GlassFadeBlurredDrawable}
  * does it ({@link #resolveImpl}):
@@ -68,7 +65,6 @@ import java.util.Arrays;
  * The source is picked by the glass settings out of three: the glass under the liquid glass, the frosted one with the
  * blur only, the static one, without a capture, with no blur. A drawable of one source just has it in all three.
  * <p>
- * The rim is always a nine-patch over the result ({@link GlassRimRenderer}).
  */
 public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Colorable {
     private final GlassSource glassSource;
@@ -86,8 +82,6 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         this.staticSource = staticSource;
         source = pickSource();
 
-        boundProps.strokeWidthTop = dpf2(1);
-        boundProps.strokeWidthBottom = dpf2(2 / 3f);
 
         shadowLayerRadius = dpf2(1);
         shadowLayerDx = 0;
@@ -132,7 +126,6 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
 
     public BlurredBackgroundDrawable setRadius(float radius) {
         Arrays.fill(boundProps.radii, radius);
-        Arrays.fill(boundProps.shaderRadii, radius);
         boundProps.build();
 
         onBoundPropsChanged();
@@ -155,23 +148,17 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         boundProps.radii[2] = boundProps.radii[3] = topRight;
         boundProps.radii[4] = boundProps.radii[5] = forceBottomZero ? 0 : bottomRight;
         boundProps.radii[6] = boundProps.radii[7] = forceBottomZero ? 0 : bottomLeft;
-        boundProps.shaderRadii[0] = boundProps.shaderRadii[1] = topLeft;
-        boundProps.shaderRadii[2] = boundProps.shaderRadii[3] = topRight;
-        boundProps.shaderRadii[4] = boundProps.shaderRadii[5] = bottomRight;
-        boundProps.shaderRadii[6] = boundProps.shaderRadii[7] = bottomLeft;
         boundProps.build();
 
         onBoundPropsChanged();
     }
 
     public BlurredBackgroundDrawable setThickness(int thickness) {
-        boundProps.liquidThickness = thickness;
         onBoundPropsChanged();
         return this;
     }
 
     public void setIntensity(float intensity) {
-        boundProps.liquidIntensity = intensity;
         onBoundPropsChanged();
     }
 
@@ -258,8 +245,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     /* Colors */
 
     private BlurredBackgroundColorProvider colorProvider;
-    private int shadowColor, backgroundColor, strokeColorTop, strokeColorBottom, outlineShadowColor, outlineColor;
-    private float outlineWidth;
+    private int shadowColor, backgroundColor;
     // the drawable's own shadow, back when a theme no longer overrides it
     private float defaultShadowRadius = -1, defaultShadowDx, defaultShadowDy;
 
@@ -323,24 +309,15 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             ((BlurredBackgroundColorProviderThemed) colorProvider).updateColors();
         }
 
-        final GlassOutlineStyle outlineStyle = ExteraConfig.getGlassOutlineStyle();
-        final boolean glare = outlineStyle == GlassOutlineStyle.GLARE;
-        final boolean solid = outlineStyle == GlassOutlineStyle.SOLID;
-        final boolean drawShadow = glare || colorProvider instanceof BlurredBackgroundProvider && ((BlurredBackgroundProvider) colorProvider).isShadowAlwaysVisible();
-
-        backgroundColor = colorProvider.getBackgroundColor();
+        final boolean drawShadow = colorProvider instanceof BlurredBackgroundProvider
+            && ((BlurredBackgroundProvider) colorProvider).isShadowAlwaysVisible();
+        final GlassSource backdrop = pickSource();
+        final boolean live = isFrostedGlassEffectEnabled() && backdrop != null
+            && !(unwrap(backdrop) instanceof GlassSourceColor);
+        backgroundColor = frostedGlassEffectAllowed
+            ? (live ? FrostedGlass.overlayColor() : FrostedGlass.surfaceColor())
+            : colorProvider.getBackgroundColor();
         shadowColor = drawShadow ? colorProvider.getShadowColor() : 0;
-        strokeColorTop = glare ? colorProvider.getStrokeColorTop() : 0;
-        strokeColorBottom = glare ? colorProvider.getStrokeColorBottom() : 0;
-        // the outline and the shadow may follow the theme too (e.g. compact mode's glass)
-        outlineShadowColor = drawShadow ? colorProvider.getOutlineShadowColor() : 0;
-        if (solid) {
-            outlineColor = colorProvider.getStrokeColorFull();
-            outlineWidth = 1;
-        } else {
-            outlineColor = glare ? colorProvider.getOutlineColor() : 0;
-            outlineWidth = colorProvider.getOutlineWidth();
-        }
         if (!drawShadow) {
             setShadowParams(0, 0, 0);
         } else if (colorProvider instanceof BlurredBackgroundProvider) {
@@ -351,7 +328,6 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         } else if (defaultShadowRadius >= 0) {
             setShadowParams(defaultShadowRadius, defaultShadowDx, defaultShadowDy);
         }
-        rimFromColors = null;
         if (renderNodeImpl != null) {
             renderNodeImpl.onColorsChanged();
         }
@@ -359,67 +335,19 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
 
 
 
-    /* Rim */
-
-    private final GlassRimRenderer rimRenderer = new GlassRimRenderer();
-    @Nullable private GlassRim rim;
-    @Nullable private GlassRim rimFromColors;
-    private float lightAngle = GlassRim.LIGHT_TOP;
-
-    /** A rim of its own (e.g. {@link GlassRim#qrBig()}); null for the crescents and the outline of the color provider. */
+    @Deprecated
     public BlurredBackgroundDrawable setRim(@Nullable GlassRim rim) {
-        this.rim = rim;
-        invalidateSelf();
         return this;
     }
 
-    /** Where the light of the color provider's rim comes from, see {@link GlassRim#lightAngle}. */
+    @Deprecated
     public BlurredBackgroundDrawable setLightAngle(float lightAngle) {
-        if (this.lightAngle != lightAngle) {
-            this.lightAngle = lightAngle;
-            rimFromColors = null;
-            invalidateSelf();
-        }
         return this;
     }
 
-    private boolean evenRim;
-
-    /** The stroke colors as an even stroke along the whole edge, not the crescents (a hint: its arrow has no top). */
+    @Deprecated
     public BlurredBackgroundDrawable setEvenRim(boolean evenRim) {
-        if (this.evenRim != evenRim) {
-            this.evenRim = evenRim;
-            rimFromColors = null;
-            invalidateSelf();
-        }
         return this;
-    }
-
-    private GlassRim getRim() {
-        if (rim != null) {
-            return rim;
-        }
-        if (rimFromColors == null) {
-            rimFromColors = evenRim
-                ? GlassRim.evenOf(
-                    boundProps.strokeWidthTop, strokeColorTop,
-                    boundProps.strokeWidthBottom, strokeColorBottom,
-                    outlineWidth, outlineColor)
-                : GlassRim.of(lightAngle,
-                    boundProps.strokeWidthTop, strokeColorTop,
-                    boundProps.strokeWidthBottom, strokeColorBottom,
-                    outlineWidth, outlineColor);
-        }
-        return rimFromColors;
-    }
-
-    private void drawRim(Canvas canvas, float alpha) {
-        final Rect r = boundProps.boundsWithPadding;
-        if (boundProps.hasArrow()) {
-            rimRenderer.drawPath(canvas, boundProps.path, boundProps.shapeKey, r.left, r.top, r.right, r.bottom, getRim(), alpha);
-        } else {
-            rimRenderer.draw(canvas, r.left, r.top, r.right, r.bottom, boundProps.radii, getRim(), alpha);
-        }
     }
 
 
@@ -431,16 +359,10 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     private static class Props {
         final Rect bounds = new Rect();
         final float[] radii = new float[8];
-        final float[] shaderRadii = new float[8];
         int padding;
         boolean hasPadding;
 
-        int liquidThickness;
-        float liquidIntensity = 0.75f;
-        float liquidIndex = 1.5f;
 
-        float strokeWidthTop;
-        float strokeWidthBottom;
 
         final Path path = new Path();
         boolean radiiAreSame = true;
@@ -739,35 +661,37 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     }
 
     public void setStrokeWidth(float strokeWidthTop, float strokeWidthBottom) {
-        boundProps.strokeWidthTop = strokeWidthTop;
-        boundProps.strokeWidthBottom = strokeWidthBottom;
-        rimFromColors = null;
     }
 
 
 
-    /* Liquid glass and the glass settings */
+    /* Frosted overlay */
 
-    private boolean liquidGlassEffectAllowed;
+    private boolean frostedGlassEffectAllowed;
     private int glassSettingsGeneration = GlassEngine.getGlassSettingsGenerationId();
 
-    /** The screen wants the liquid glass here: it is drawn while the glass settings have it on (Android 13+). */
+    @Deprecated
     public void setLiquidGlassEffectAllowed() {
-        if (!liquidGlassEffectAllowed) {
-            liquidGlassEffectAllowed = true;
+        setFrostedGlassEffectAllowed();
+    }
+
+    public void setFrostedGlassEffectAllowed() {
+        if (!frostedGlassEffectAllowed) {
+            frostedGlassEffectAllowed = true;
             implInvalidated = true;
+            updateColors();
         }
     }
 
-    private boolean isLiquidGlassEffectEnabled() {
-        return liquidGlassEffectAllowed && getGlassSettings().isLiquidGlassEnabled && Build.VERSION.SDK_INT >= 33;
+    private boolean isFrostedGlassEffectEnabled() {
+        return frostedGlassEffectAllowed && getGlassSettings().isFrostedGlassEnabled;
     }
 
     private GlassSource pickSource() {
         if (!getGlassSettings().isBlurEnabled) {
             return staticSource;
         }
-        return isLiquidGlassEffectEnabled() ? glassSource : frostedSource;
+        return isFrostedGlassEffectEnabled() && glassSource != null ? glassSource : frostedSource;
     }
 
     @Override
@@ -837,6 +761,10 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         if (boundProps.boundsWithPadding.isEmpty()) {
             return;
         }
+        if (frostedGlassEffectAllowed && !canvas.isHardwareAccelerated()) {
+            colorImpl.drawFill(canvas, FrostedGlass.surfaceColor());
+            return;
+        }
 
         Impl impl = resolveImpl();
         GlassSource drawn = source;
@@ -846,7 +774,6 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             impl = directImpl(drawn);
         }
         impl.draw(canvas, drawn);
-        drawRim(canvas, getAlpha() / 255f);
     }
 
     private static GlassSource softwareSource(GlassSource source) {
@@ -871,7 +798,6 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
 
     /**
      * The implementation for the source as it is now: a wrapped source may change, a tint may become opaque (the glass
-     * without blur), the liquid glass may be switched on or off.
      */
     private Impl resolveImpl() {
         if (implInvalidated) {
@@ -898,9 +824,6 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
                 newImpl = renderNodeImpl;
             } else {
                 newImpl = directImpl(unwrapped);
-            }
-            if (renderNodeImpl != null) {
-                renderNodeImpl.setLiquidGlassEnabled(newImpl == renderNodeImpl && isLiquidGlassEffectEnabled());
             }
             if (impl != newImpl && impl != null) {
                 impl.discard();
@@ -1157,44 +1080,21 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
 
     /**
      * A source that keeps track of its drawables (Android 10+): recorded into a render node, recorded again when the
-     * source, the bounds, the position or the colors change. The liquid glass effect works on the recorded source.
      */
     @RequiresApi(api = Build.VERSION_CODES.Q)
     private final class ImplRenderNode extends Impl {
-        // a 1dp blur in the design
-        private final float OUTLINE_SHADOW_RADIUS = dpf2(0.55f);
-
         private final Outline outline = new Outline();
         private final Rect outlineRect = new Rect();
         private final RenderNode renderNode = new RenderNode("BlurredNode");
         private final RenderNode renderNodeFill = new RenderNode("BlurredFill");
         private final Paint paintShadow = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private LiquidGlassEffect liquidGlassEffect;
         private boolean invalidated = true;
         private boolean clipToOutline = true;
-        private final RectF sourceBounds = new RectF();
-
-        /** How much the lens is downsampled: as the source is. */
-        private int getLensDownsample() {
-            if (liquidGlassEffect == null || Build.VERSION.SDK_INT < 33 || !(source instanceof GlassFadeBlurredDrawable.GlassFadeDownsampledSource)) {
-                return 1;
-            }
-            final GlassFadeBlurredDrawable.GlassFadeDownsampledSource downsampled = (GlassFadeBlurredDrawable.GlassFadeDownsampledSource) source;
-            if (!downsampled.isDownsampledSourceSupported()) {
-                return 1;
-            }
-            return Math.max(downsampled.getDownsample(), 1);
-        }
 
         ImplRenderNode() {
             renderNode.setClipToOutline(true);
             renderNode.setClipToBounds(true);
             paintShadow.setColor(0);
-            updateFillCompositingLayer();
-        }
-
-        private void updateFillCompositingLayer() {
-            renderNodeFill.setUseCompositingLayer(ExteraConfig.getGlassOutlineStyle() == GlassOutlineStyle.HIDDEN, null);
         }
 
         @Override
@@ -1220,20 +1120,6 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         }
 
         @Override
-        void setLiquidGlassEnabled(boolean enabled) {
-            if (enabled == (liquidGlassEffect != null) || Build.VERSION.SDK_INT < 33) {
-                return;
-            }
-            if (enabled) {
-                liquidGlassEffect = new LiquidGlassEffect(renderNodeFill);
-            } else {
-                liquidGlassEffect = null;
-                renderNodeFill.setRenderEffect(null);
-            }
-            invalidated = true;
-        }
-
-        @Override
         void onBoundPropsChanged() {
             final Rect b = boundProps.boundsWithPadding;
             outlineRect.set(0, 0, b.width(), b.height());
@@ -1251,7 +1137,6 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
 
         @Override
         void onColorsChanged() {
-            updateFillCompositingLayer();
             invalidated = true;
         }
 
@@ -1264,70 +1149,13 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             final float sR = b.right + getSourceOffsetX();
             final float sB = b.bottom + getSourceOffsetY();
 
-            // the lens works in the pixels of the source, on their grid, as a progressive blur does
-            final int downsample = getLensDownsample();
-            final float originX, originY;
-            if (downsample > 1) {
-                final GlassFadeBlurredDrawable.GlassFadeDownsampledSource downsampled = (GlassFadeBlurredDrawable.GlassFadeDownsampledSource) source;
-                originX = GlassFadeBlurredDrawable.alignDownsampleOrigin(sL, downsampled.getDownsampleOffsetX(), downsample) - downsample;
-                originY = GlassFadeBlurredDrawable.alignDownsampleOrigin(sT, downsampled.getDownsampleOffsetY(), downsample) - downsample;
-                renderNodeFill.setPosition(0, 0,
-                    (int) Math.ceil((sR - originX) / downsample) + 1,
-                    (int) Math.ceil((sB - originY) / downsample) + 1);
-            } else {
-                originX = sL;
-                originY = sT;
-                renderNodeFill.setPosition(0, 0, b.width(), b.height());
-            }
-            renderNodeFill.setPivotX(0f);
-            renderNodeFill.setPivotY(0f);
-            renderNodeFill.setScaleX(downsample);
-            renderNodeFill.setScaleY(downsample);
-            renderNodeFill.setTranslationX(originX - sL);
-            renderNodeFill.setTranslationY(originY - sT);
-
-            if (liquidGlassEffect != null && Build.VERSION.SDK_INT >= 33) {
-                final RectF body = boundProps.body;
-                final int thickness = Math.max(Math.min(
-                    boundProps.liquidThickness <= 0 ? dp(11) : boundProps.liquidThickness,
-                    (int) (Math.min(body.width(), body.height()) / 5)), 1);
-
-                if (boundProps.hasArrow()) {
-                    // the stripe the arrow changes, with the lens' band past its fillets, but clear of the corners
-                    final float stripe = Math.max(boundProps.arrowHalfBase, Math.min(boundProps.arrowHalfBase + thickness + 1,
-                        Math.min(boundProps.arrowFreeStart, boundProps.arrowFreeEnd)));
-                    liquidGlassEffect.setArrow(
-                        boundProps.arrowAxisX() - body.centerX(), boundProps.arrowAxisY() - body.centerY(),
-                        boundProps.arrowDirX(), boundProps.arrowDirY(),
-                        boundProps.arrowHeight, Math.min(boundProps.arrowTipRadius, boundProps.arrowHeight), boundProps.arrowFilletRadius,
-                        stripe);
-                } else {
-                    liquidGlassEffect.clearArrow();
-                }
-                liquidGlassEffect.update(
-                    body.width(), body.height(),
-                    body.left - b.left, body.top - b.top,
-                    boundProps.shaderRadii[0], boundProps.shaderRadii[2], boundProps.shaderRadii[4], boundProps.shaderRadii[6],
-                    thickness,
-                    boundProps.liquidIntensity,
-                    boundProps.liquidIndex,
-                    backgroundColor,
-                    originX - sL, originY - sT,
-                    downsample
-                );
-            }
-
+            renderNodeFill.setPosition(0, 0, b.width(), b.height());
             Canvas c = renderNodeFill.beginRecording();
-            if (downsample > 1) {
-                sourceBounds.set(sL, sT, sR, sB);
-                ((GlassFadeBlurredDrawable.GlassFadeDownsampledSource) source).drawDownsampled(c, sourceBounds, downsample, originX, originY);
-            } else {
-                c.save();
-                c.translate(-sL, -sT);
-                source.draw(c, sL, sT, sR, sB);
-                c.restore();
-            }
-            if (liquidGlassEffect == null && Color.alpha(backgroundColor) != 0) {
+            c.save();
+            c.translate(-sL, -sT);
+            source.draw(c, sL, sT, sR, sB);
+            c.restore();
+            if (Color.alpha(backgroundColor) != 0) {
                 c.drawColor(backgroundColor);
             }
             renderNodeFill.endRecording();
@@ -1351,11 +1179,6 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             final int color = Theme.multAlpha(shadowColor, renderNode.getAlpha() * shadowAlpha);
             if (Color.alpha(color) != 0) {
                 paintShadow.setShadowLayer(shadowLayerRadius, shadowLayerDx, shadowLayerDy, color);
-                boundProps.drawShadows(canvas, paintShadow, inAppKeyboardOptimization);
-            }
-            final int outlineShadow = Theme.multAlpha(outlineShadowColor, renderNode.getAlpha() * shadowAlpha);
-            if (Color.alpha(outlineShadow) != 0) {
-                paintShadow.setShadowLayer(OUTLINE_SHADOW_RADIUS, 0, 0, outlineShadow);
                 boundProps.drawShadows(canvas, paintShadow, inAppKeyboardOptimization);
             }
 

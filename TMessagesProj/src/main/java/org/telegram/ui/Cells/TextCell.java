@@ -693,6 +693,17 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         setColorfulIcon(colorTop, colorBottom, resId, true);
     }
 
+    public void setMaterialSettingsBadge(Drawable badge) {
+        imageLeft = 14;
+        offsetFromImage = 66;
+        imageView.setImageDrawable(badge);
+        imageView.clearColorFilter();
+        imageView.setPadding(0, 0, 0, 0);
+        imageView.setVisibility(VISIBLE);
+        isIcon = false;
+        iconKeyColors = false;
+    }
+
     public void setColorfulIcon(int colorTop, int colorBottom, int resId, boolean filter) {
         offsetFromImage = getOffsetFromImage(true);
         imageView.setVisibility(VISIBLE);

@@ -6323,6 +6323,12 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     }
 
     public void checkAppUpdate(boolean force, Browser.Progress progress) {
+        if ("com.materialgram.messenger".equals(getPackageName())) {
+            if (force) {
+                Browser.openUrl(this, "https://github.com/archikqqq/MaterialGram/releases");
+            }
+            return;
+        }
         if (!force) {
             long now = System.currentTimeMillis();
             if (Math.abs(now - SharedConfig.lastUpdateCheckTime) < TimeUnit.MINUTES.toMillis(30)

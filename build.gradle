@@ -21,6 +21,18 @@ repositories {
     google()
 }
 
+tasks.register("assembleFullDebug") {
+    group = "build"
+    description = "Assembles the full debug APK for both ARM ABIs."
+    dependsOn(":TMessagesProj:assembleFullBetaDebug")
+}
+
+tasks.register("assembleFullRelease") {
+    group = "build"
+    description = "Assembles the full release APK for both ARM ABIs."
+    dependsOn(":TMessagesProj:assembleFullAfatRelease")
+}
+
 tasks.register("assembleLiteAndFullBetaDebug") {
     group = "build"
     description = "Assembles both liteBetaDebug and fullBetaDebug APKs."

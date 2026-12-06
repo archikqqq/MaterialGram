@@ -287,7 +287,8 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
     }
 
     protected boolean supportsNativeBlur() {
-        return false; // Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && LaunchActivity.systemBlurEnabled;
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            && org.telegram.utils.glass.FrostedGlass.isActive();
     }
 
     public void redPositive() {
@@ -368,7 +369,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         backgroundColor = getThemedColor(backgroundColorKey = Theme.key_dialogBackground);
         final boolean isDark = AndroidUtilities.computePerceivedBrightness(backgroundColor) < 0.721f;
         blurredNativeBackground = supportsNativeBlur() && progressViewStyle == ALERT_TYPE_MESSAGE;
-        blurredBackground = (blurredNativeBackground || !supportsNativeBlur() && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)) && isDark;
+        blurredBackground = blurredNativeBackground;
 
         backgroundPaddings = new Rect();
         if (progressStyle != ALERT_TYPE_SPINNER || blurredBackground) {
@@ -1060,7 +1061,12 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 cell.setTextAndIcon(items[a], itemIcons != null ? itemIcons[a] : 0);
                 cell.setTag(a);
                 itemViews.add(cell);
-                scrollContainer.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 50));
+                boolean first = MaterialMenuRows.startsGroup(items, a);
+                boolean last = MaterialMenuRows.endsGroup(items, a);
+                cell.setBackground(MaterialMenuRows.background(first, last,
+                    Theme.getColor(Theme.key_dialogButtonSelector, resourcesProvider), resourcesProvider));
+                scrollContainer.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 50,
+                    12, a == 0 ? 0 : first ? 14 : 2, 12, 0));
                 cell.setOnClickListener(v -> {
                     if (onClickListener != null) {
                         onClickListener.onClick(AlertDialog.this, (Integer) v.getTag());
@@ -1466,10 +1472,10 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
             if (supportsNativeBlur()) {
                 if (progressViewStyle == ALERT_TYPE_MESSAGE) {
                     blurredNativeBackground = true;
-                    window.setBackgroundBlurRadius(50);
+                    window.setBackgroundBlurRadius(dp(24));
                     float rad = dp(24);
                     ShapeDrawable shapeDrawable = new ShapeDrawable(new RoundRectShape(new float[]{rad, rad, rad, rad, rad, rad, rad, rad}, null, null));
-                    shapeDrawable.getPaint().setColor(ColorUtils.setAlphaComponent(backgroundColor, (int) (blurAlpha * 255)));
+                    shapeDrawable.getPaint().setColor(org.telegram.utils.glass.FrostedGlass.overlayColor());
                     window.setBackgroundDrawable(shapeDrawable);
                     if (blurBehind) {
                         params.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;

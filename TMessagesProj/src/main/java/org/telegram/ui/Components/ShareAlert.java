@@ -413,12 +413,12 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
             iBlur3SourceGlassFrosted.setScrollableNoiseSuppressor(scrollableViewNoiseSuppressor, DownscaleScrollableNoiseSuppressor.DRAW_FROSTED_GLASS);
 
             iBlur3FactoryLiquidGlass = new BlurredBackgroundDrawableViewFactory(iBlur3SourceGlass);
-            iBlur3FactoryLiquidGlass.setLiquidGlassEffectAllowed(true);
-            iBlur3FactoryLiquidGlass.setOutset(LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? dp(8) : dp(48));
+            iBlur3FactoryLiquidGlass.setFrostedGlassEffectAllowed(true);
+            iBlur3FactoryLiquidGlass.setOutset(org.telegram.utils.glass.FrostedGlass.isActive() ? dp(8) : dp(48));
             iBlur3FactoryLiquidGlass.setGlassEngine(glassEngine);
 
             iBlur3FactoryFrostedLiquidGlass = new BlurredBackgroundDrawableViewFactory(iBlur3SourceGlassFrosted);
-            iBlur3FactoryFrostedLiquidGlass.setLiquidGlassEffectAllowed(true);
+            iBlur3FactoryFrostedLiquidGlass.setFrostedGlassEffectAllowed(true);
             iBlur3FactoryFrostedLiquidGlass.setOutset(dp(48));
             iBlur3FactoryFrostedLiquidGlass.setGlassEngine(glassEngine);
 
@@ -1822,7 +1822,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
 
         fadeDrawable = new BlurredBackgroundWithFadeDrawable(
                 iBlur3FactoryFade.create(bottomFadeView, null));
-        if (!SharedConfig.chatBlurEnabled() || LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) || true) {
+        if (!SharedConfig.chatBlurEnabled() || org.telegram.utils.glass.FrostedGlass.isActive() || true) {
             fadeDrawable.setFadeHeight(dp(72), true);
         }
 

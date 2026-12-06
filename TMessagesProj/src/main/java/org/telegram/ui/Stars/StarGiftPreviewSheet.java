@@ -196,8 +196,8 @@ public class StarGiftPreviewSheet extends BottomSheetWithRecyclerListView {
             glassSourceRenderNode.setScrollableNoiseSuppressor(scrollableViewNoiseSuppressor, DownscaleScrollableNoiseSuppressor.DRAW_GLASS);
 
             glassFactory = new BlurredBackgroundDrawableViewFactory(glassSourceRenderNode);
-            glassFactory.setLiquidGlassEffectAllowed(true);
-            glassFactory.setOutset(LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? dp(8) : dp(48));
+            glassFactory.setFrostedGlassEffectAllowed(true);
+            glassFactory.setOutset(org.telegram.utils.glass.FrostedGlass.isActive() ? dp(8) : dp(48));
         } else {
             scrollableViewNoiseSuppressor = null;
             glassSourceRenderNode = null;

@@ -16,6 +16,10 @@
 
 package androidx.recyclerview.widget;
 
+import androidx.dynamicanimation.animation.FloatValueHolder;
+import androidx.dynamicanimation.animation.SpringAnimation;
+import androidx.dynamicanimation.animation.SpringForce;
+
 import android.animation.Animator;
 import android.animation.ValueAnimator;
 import android.content.res.Resources;
@@ -674,6 +678,10 @@ public class ItemTouchHelper extends RecyclerView.ItemDecoration
                 final long duration = mCallback.getAnimationDuration(mRecyclerView, animationType,
                         targetTranslateX - currentTranslateX, targetTranslateY - currentTranslateY);
                 rv.setDuration(duration);
+                if (animationType == ANIMATION_TYPE_SWIPE_CANCEL && mCallback.useSpringForSwipeCancel()
+                        && (android.os.Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled())) {
+                    rv.useSpring(Math.max(Math.abs(currentTranslateX), Math.abs(currentTranslateY)));
+                }
                 mRecoverAnimations.add(rv);
                 rv.start();
                 preventLayout = true;
@@ -1379,6 +1387,9 @@ public class ItemTouchHelper extends RecyclerView.ItemDecoration
      */
     @SuppressWarnings("UnusedParameters")
     public abstract static class Callback {
+        public boolean useSpringForSwipeCancel() {
+            return false;
+        }
 
         @SuppressWarnings("WeakerAccess")
         public static final int DEFAULT_DRAG_ANIMATION_DURATION = 200;
@@ -2375,6 +2386,7 @@ public class ItemTouchHelper extends RecyclerView.ItemDecoration
         final int mActionState;
 
         private final ValueAnimator mValueAnimator;
+        private SpringAnimation mSpringAnimation;
 
         final int mAnimationType;
 
@@ -2418,13 +2430,37 @@ public class ItemTouchHelper extends RecyclerView.ItemDecoration
             mValueAnimator.setDuration(duration);
         }
 
+        void useSpring(float distance) {
+            if (distance < 1f) {
+                return;
+            }
+            mSpringAnimation = new SpringAnimation(new FloatValueHolder(0f));
+            mSpringAnimation.setSpring(new SpringForce(1f)
+                    .setStiffness(SpringForce.STIFFNESS_MEDIUM)
+                    .setDampingRatio(SpringForce.DAMPING_RATIO_NO_BOUNCY));
+            mSpringAnimation.setMinimumVisibleChange(1f / distance);
+            mSpringAnimation.addUpdateListener((animation, value, velocity) -> setFraction(value));
+            mSpringAnimation.addEndListener((animation, canceled, value, velocity) -> {
+                setFraction(1f);
+                onAnimationEnd(null);
+            });
+        }
+
         public void start() {
             mViewHolder.setIsRecyclable(false);
-            mValueAnimator.start();
+            if (mSpringAnimation != null) {
+                mSpringAnimation.start();
+            } else {
+                mValueAnimator.start();
+            }
         }
 
         public void cancel() {
-            mValueAnimator.cancel();
+            if (mSpringAnimation != null) {
+                mSpringAnimation.cancel();
+            } else {
+                mValueAnimator.cancel();
+            }
         }
 
         public void setFraction(float fraction) {

@@ -15,14 +15,10 @@
 package com.exteragram.messenger.utils.ui;
 
 import android.graphics.Canvas;
-import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 
-import com.exteragram.messenger.ExteraConfig;
-import com.exteragram.messenger.GlassOutlineStyle;
 
-import org.telegram.ui.ActionBar.Theme;
 
 public final class GlassUiHelper {
 
@@ -38,34 +34,11 @@ public final class GlassUiHelper {
 
     public static final int SOLID_STROKE_COLOR = 0x26FFFFFF;
 
-    private static final Paint solidPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private static final RectF solidRect = new RectF();
-
-    static {
-        solidPaint.setStyle(Paint.Style.STROKE);
-    }
-
     private GlassUiHelper() {
     }
 
+    @Deprecated
     public static boolean drawOutline(Canvas c, Path shape, RectF r, float radius, float alpha) {
-        final GlassOutlineStyle style = ExteraConfig.getGlassOutlineStyle();
-        if (style == GlassOutlineStyle.GLARE) return false;
-        if (style != GlassOutlineStyle.SOLID || alpha <= 0.004f) return true;
-        solidPaint.setColor(Theme.multAlpha(SOLID_STROKE_COLOR, Math.min(1f, alpha)));
-        if (shape == null) {
-            solidPaint.setStrokeWidth(1f);
-            solidRect.set(r);
-            solidRect.inset(0.5f, 0.5f);
-            final float rr = Math.max(0f, Math.min(radius, Math.min(r.width(), r.height()) / 2f) - 0.5f);
-            c.drawRoundRect(solidRect, rr, rr, solidPaint);
-        } else {
-            solidPaint.setStrokeWidth(2f);
-            c.save();
-            c.clipPath(shape);
-            c.drawPath(shape, solidPaint);
-            c.restore();
-        }
         return true;
     }
 }

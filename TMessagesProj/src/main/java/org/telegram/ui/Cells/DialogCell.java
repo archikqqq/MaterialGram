@@ -582,6 +582,14 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
 
     public boolean useForceThreeLines;
     public boolean useSeparator;
+    private boolean materialDialog;
+
+    public void setMaterialDialog(boolean materialDialog) {
+        this.materialDialog = materialDialog;
+        if (materialDialog) {
+            useSeparator = false;
+        }
+    }
     public boolean fullSeparator;
     public boolean fullSeparator2;
 
@@ -3477,6 +3485,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     }
 
     private void setAvatarRadius(int radius) {
+        if (materialDialog) {
+            radius = dp(19);
+        }
         storyParams.avatarRadius = radius;
         avatarImage.setRoundRadius(radius);
     }
@@ -5555,7 +5566,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     }
 
     private void drawCounter(Canvas canvas, boolean drawCounterMuted, int countTop, int countLeftLocal, int countLeftOld, float globalScale, boolean outline) {
-        final boolean drawBubble = isForumCell() || isFolderCell();
+        final boolean drawBubble = !materialDialog && (isForumCell() || isFolderCell());
         if (drawCount && drawCount2 || countChangeProgress != 1f) {
             final float progressFinal = (unreadCount == 0 && !markUnread) ? 1f - countChangeProgress : countChangeProgress;
             Paint paint;

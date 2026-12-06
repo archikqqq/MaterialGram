@@ -297,7 +297,10 @@ val aospTransitions get() = transitionAnimation == TransitionAnimation.AOSP
 val springSwipeback get() = transitionAnimation != TransitionAnimation.DEFAULT
 
 // Blur Preferences
-var glassOutlineStyle by EnumPref(GlassOutlineStyle.GLARE)
+@Deprecated("Glass overlays no longer draw outlines")
+var glassOutlineStyle: GlassOutlineStyle
+    get() = GlassOutlineStyle.HIDDEN
+    set(@Suppress("UNUSED_PARAMETER") value) {}
 var glassMessageMenu by BooleanPref(true)
 var headerBlurStyle by EnumPref(HeaderBlurStyle.PROGRESSIVE)
 

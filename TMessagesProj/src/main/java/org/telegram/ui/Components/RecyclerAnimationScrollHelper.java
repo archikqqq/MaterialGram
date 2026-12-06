@@ -3,9 +3,13 @@ package org.telegram.ui.Components;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
+import android.os.Build;
 import android.util.SparseArray;
 import android.view.View;
 
+import androidx.dynamicanimation.animation.FloatValueHolder;
+import androidx.dynamicanimation.animation.SpringAnimation;
+import androidx.dynamicanimation.animation.SpringForce;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -16,6 +20,7 @@ import org.telegram.ui.Cells.IMessageCell;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.function.DoubleConsumer;
 
 public class RecyclerAnimationScrollHelper {
 
@@ -28,6 +33,7 @@ public class RecyclerAnimationScrollHelper {
 
     private int scrollDirection;
     private ValueAnimator animator;
+    private SpringAnimation scrollSpring;
 
     private ScrollListener scrollListener;
 
@@ -221,8 +227,8 @@ public class RecyclerAnimationScrollHelper {
                     animator.cancel();
                 }
                 animator = ValueAnimator.ofFloat(0, 1f);
-                animator.addUpdateListener(animation -> {
-                    float value = ((float) animation.getAnimatedValue());
+                DoubleConsumer updateProgress = progress -> {
+                    float value = (float) progress;
                     int size = oldViews.size();
                     for (int i = 0; i < size; i++) {
                         View view = oldViews.get(i);
@@ -250,9 +256,10 @@ public class RecyclerAnimationScrollHelper {
                     }
                     recyclerView.invalidate();
                     if (scrollListener != null) scrollListener.onScroll();
-                });
+                };
+                animator.addUpdateListener(animation -> updateProgress.accept((float) animation.getAnimatedValue()));
 
-                animator.addListener(new AnimatorListenerAdapter() {
+                AnimatorListenerAdapter completion = new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationEnd(Animator animation) {
                         if (animator == null) {
@@ -313,9 +320,23 @@ public class RecyclerAnimationScrollHelper {
                         positionToOldView.clear();
 
                         animator = null;
+                        scrollSpring = null;
                     }
-                });
+                };
+                animator.addListener(completion);
 
+                if (isDialogs && Math.abs(scrollLength) > 1
+                        && (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled())) {
+                    scrollSpring = new SpringAnimation(new FloatValueHolder(0f));
+                    scrollSpring.setSpring(new SpringForce(1f)
+                            .setStiffness(hasSameViews ? SpringForce.STIFFNESS_MEDIUM : SpringForce.STIFFNESS_LOW)
+                            .setDampingRatio(SpringForce.DAMPING_RATIO_NO_BOUNCY));
+                    scrollSpring.setMinimumVisibleChange(1f / Math.abs(scrollLength));
+                    scrollSpring.addUpdateListener((animation, value, velocity) -> updateProgress.accept(value));
+                    scrollSpring.addEndListener((animation, canceled, value, velocity) -> completion.onAnimationEnd(null));
+                    scrollSpring.start();
+                    return;
+                }
 
                 long duration;
                 if (isDialogs) {
@@ -352,7 +373,11 @@ public class RecyclerAnimationScrollHelper {
     }
 
     public void cancel() {
-        if (animator != null) animator.cancel();
+        if (scrollSpring != null) {
+            scrollSpring.cancel();
+        } else if (animator != null) {
+            animator.cancel();
+        }
         clear();
     }
 

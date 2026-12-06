@@ -35,6 +35,14 @@ object MonetUtils {
 
     private val COLOR_MAP = hashMapOf<String, Int>()
     private val ACCENT_PREFIXES = arrayOf("a1_", "a2_", "a3_")
+    private val fallbackTones = listOf(10, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900)
+    private val fallbackPalettes = mapOf(
+        "a1" to longArrayOf(0xFFFBFF, 0xEFF0FF, 0xDAE2FF, 0xB4C6FF, 0x98B0FA, 0x7D95DD, 0x637BC1, 0x4B62A5, 0x324A8C, 0x183371, 0x001849),
+        "a2" to longArrayOf(0xFEFBFF, 0xEFF0FF, 0xDCE2F9, 0xC0C6DC, 0xA4ABC0, 0x8A91A6, 0x70778C, 0x585F73, 0x424B63, 0x2C344A, 0x161E31),
+        "a3" to longArrayOf(0xFFFBFF, 0xFFECFC, 0xF5D9FF, 0xD9BCE4, 0xBEA2C8, 0xA48AAD, 0x897193, 0x6E5878, 0x564162, 0x3E2B49, 0x281531),
+        "n1" to longArrayOf(0xFFFBFF, 0xF2F1F6, 0xE5E3E9, 0xC9C6CD, 0xADAAB1, 0x949198, 0x7A777E, 0x625F66, 0x4A474D, 0x302E35, 0x121417),
+        "n2" to longArrayOf(0xFFFBFF, 0xF0EFF7, 0xE3E2EB, 0xC7C6D0, 0xACABB5, 0x92919C, 0x777680, 0x5E5D67, 0x464650, 0x303039, 0x1B1B24),
+    )
 
     private val PARAM_PATTERN = Pattern.compile("^([^(]+)\\(([^)]+)\\)?$")
 
@@ -102,11 +110,15 @@ object MonetUtils {
             }
 
             val resId = COLOR_MAP[colorKey]
-            if (resId == null || resId == 0) {
-                return 0
+            var colorValue = if (resId != null) {
+                ApplicationLoader.applicationContext.getColor(resId)
+            } else {
+                val palette = fallbackPalettes[colorKey.substringBefore('_')] ?: return 0
+                val tone = colorKey.substringAfter('_').toIntOrNull() ?: return 0
+                val index = fallbackTones.indexOf(tone)
+                if (index < 0) return 0
+                (0xFF000000L or palette[index]).toInt()
             }
-
-            var colorValue = ApplicationLoader.applicationContext.getColor(resId)
 
             if (saturation != 100) {
                 colorValue = ColorUtils.blendARGB(Color.WHITE, colorValue, saturation / 100f)

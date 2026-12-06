@@ -40,6 +40,7 @@ import org.telegram.messenger.LocaleController
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
+import org.telegram.utils.glass.FrostedGlass
 import org.telegram.messenger.SharedConfig
 import org.telegram.ui.ActionBar.INavigationLayout.REBUILD_FLAG_REBUILD_LAST
 import org.telegram.ui.ActionBar.Theme
@@ -87,6 +88,7 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         USE_SYSTEM_EMOJI,
         GOOEY_AVATAR_ANIMATION,
         CUSTOM_THEMES,
+        @Deprecated("Glass overlays no longer draw outlines")
         GLASS_OUTLINE_STYLE,
         HEADER_BLUR_STYLE,
         GLASS_MESSAGE_MENU,
@@ -94,7 +96,9 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         NEW_NAVIGATION_BAR_STYLE,
         NEW_FAB_STYLE,
         NEW_PROFILE_ACTIONS_STYLE,
-        NEW_PLAYER_STYLE;
+        NEW_PLAYER_STYLE,
+        FROSTED_GLASS,
+        MATERIAL_THEME;
 
         val id: Int = ordinal + 1
     }
@@ -103,7 +107,12 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
     private lateinit var tabIconsOptions: Array<CharSequence>
     private lateinit var tabCounterModes: Array<CharSequence>
     private lateinit var dividerStyles: Array<CharSequence>
-    private lateinit var glassOutlineStyles: Array<CharSequence>
+    private val materialThemeNames = arrayOf("Monet Light", "Monet Dark", "Monet Black")
+    private fun materialThemeLabels() = arrayOf(
+        getString(R.string.MaterialGramLightMonet),
+        getString(R.string.MaterialGramDarkMonet),
+        getString(R.string.MaterialGramOled)
+    )
     private val headerBlurStyles = HeaderBlurStyle.entries.filter { it != HeaderBlurStyle.PROGRESSIVE || Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU }
 
     private var avatarCornersPreviewCell: AvatarCornersPreviewCell? = null
@@ -155,11 +164,6 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
             getString(R.string.DividerStyleLine),
             getString(R.string.DividerStyleSegments)
         )
-        glassOutlineStyles = arrayOf(
-            getString(R.string.GlassOutlineGlare),
-            getString(R.string.GlassOutlineSolid),
-            getString(R.string.GlassOutlineHidden)
-        )
     }
 
     override fun createView(context: Context): View {
@@ -175,6 +179,12 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
     override fun getTitle(): String = getString(R.string.Appearance)
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+        val materialTheme = materialThemeNames.indexOf(Theme.getActiveTheme()?.name)
+        items.add(uButton(AppearanceItem.MATERIAL_THEME, getString(R.string.Appearance),
+            icon = R.drawable.ic_mg_brightness_medium,
+            value = materialThemeLabels().getOrNull(materialTheme),
+            linkAlias = "materialTheme"))
+        items.add(UItem.asShadow())
         items.add(UItem.asCustom(AppearanceItem.AVATAR_CORNERS_PREVIEW.id, avatarCornersPreviewCell).setLinkAlias("avatarCorners", this))
         items.add(uCheck(AppearanceItem.SINGLE_CORNER_RADIUS, getString(R.string.SingleCornerRadius), singleCornerRadius, linkAlias = "singleCornerRadius"))
         items.add(UItem.asShadow(getString(R.string.SingleCornerRadiusInfo)))
@@ -232,7 +242,7 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader(getString(R.string.BlurOptions)))
-        items.add(uButton(AppearanceItem.GLASS_OUTLINE_STYLE, getString(R.string.GlassOutlineStyle), value = glassOutlineStyles[glassOutlineStyle.ordinal], linkAlias = "glassOutlineStyle"))
+        items.addIf(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S, uCheck(AppearanceItem.FROSTED_GLASS, getString(R.string.MaterialGramFrostedGlass), FrostedGlass.isEnabled(), getString(R.string.MaterialGramFrostedGlassInfo), linkAlias = "frostedGlass"))
         items.add(uCheck(AppearanceItem.GLASS_MESSAGE_MENU, getString(R.string.GlassMessageMenu), glassMessageMenu, getString(R.string.GlassMessageMenuInfo), linkAlias = "glassMessageMenu"))
         items.addIf(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S, uButton(AppearanceItem.HEADER_BLUR_STYLE, getString(R.string.HeaderBlurStyle), value = getHeaderBlurStyleName(currentHeaderBlurStyle()), linkAlias = "headerBlurStyle"))
         items.add(UItem.asShadow())
@@ -242,6 +252,16 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         if (item.id <= 0 || item.id > AppearanceItem.entries.size) return
         val clickedItem = AppearanceItem.entries[item.id - 1]
         when (clickedItem) {
+            AppearanceItem.MATERIAL_THEME -> {
+                val selected = materialThemeNames.indexOf(Theme.getActiveTheme()?.name)
+                showListDialog(item, materialThemeLabels(), getString(R.string.Appearance), selected) { index ->
+                    val theme = Theme.getTheme(materialThemeNames[index]) ?: return@showListDialog
+                    Theme.selectedAutoNightType = Theme.AUTO_NIGHT_TYPE_NONE
+                    Theme.saveAutoNightThemeConfig()
+                    Theme.applyTheme(theme)
+                    parentLayout.rebuildFragments(0)
+                }
+            }
             AppearanceItem.SINGLE_CORNER_RADIUS -> {
                 toggleBooleanSettingAndRefresh(item) { singleCornerRadius = it }
                 parentLayout.rebuildFragments(0)
@@ -319,11 +339,10 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
                 toggleBooleanSettingAndRefresh(item) { forceSnow = it }
                 chatListPreviewCell?.invalidate()
             }
-            AppearanceItem.GLASS_OUTLINE_STYLE ->
-                showListDialog(item, glassOutlineStyles, getString(R.string.GlassOutlineStyle), glassOutlineStyle.ordinal) { i ->
-                    glassOutlineStyle = GlassOutlineStyle.entries[i]
-                    parentLayout.rebuildFragments(0)
-                }
+            AppearanceItem.FROSTED_GLASS -> {
+                toggleBooleanSettingAndRefresh(item, FrostedGlass::setEnabled)
+                parentLayout.rebuildFragments(0)
+            }
             AppearanceItem.HEADER_BLUR_STYLE ->
                 showListDialog(item, headerBlurStyles.map(::getHeaderBlurStyleName).toTypedArray(), getString(R.string.HeaderBlurStyle), headerBlurStyles.indexOf(currentHeaderBlurStyle())) { i ->
                     headerBlurStyle = headerBlurStyles[i]
